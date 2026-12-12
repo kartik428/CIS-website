@@ -24,7 +24,7 @@ app.use(cors({
         'http://localhost:5174',
 
         // Production frontend
-        'https://cjs-frontend.vercel.app/',
+        'https://cjs-frontend.vercel.app',
 
         // Production admin panel (add after deployment)
         'https://YOUR-ADMIN.vercel.app'
