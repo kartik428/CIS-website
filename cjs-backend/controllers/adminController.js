@@ -1,0 +1,220 @@
+import Admin from '../models/adminModel.js';
+import bcrypt from 'bcryptjs';
+import generateToken from '../utils/generateToken.js';
+
+const loginAdmin = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        // Validate fields
+        if (!email || !password) {
+            return res.status(400).json({
+                message: 'Email and password are required'
+            });
+        }
+
+        // Find admin
+        const admin = await Admin.findOne({
+            email: email.toLowerCase().trim()
+        });
+
+        if (!admin) {
+            return res.status(401).json({
+                message: 'Invalid email or password'
+            });
+        }
+
+        // Compare password
+        const isPasswordCorrect = await bcrypt.compare(
+            password,
+            admin.password
+        );
+
+        if (!isPasswordCorrect) {
+            return res.status(401).json({
+                message: 'Invalid email or password'
+            });
+        }
+
+        // Generate JWT
+        const token = generateToken(admin._id.toString());
+
+        res.status(200).json({
+            message: 'Login successful',
+            admin: {
+                id: admin._id,
+                name: admin.name,
+                email: admin.email,
+                role: admin.role
+            },
+            token
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Login failed',
+            error: error.message
+        });
+    }
+};
+
+
+const changeAdminPassword = async (req, res) => {
+    try {
+        const { currentPassword, newPassword, confirmPassword } = req.body;
+
+        // Validate required fields
+        if (!currentPassword || !newPassword || !confirmPassword) {
+            return res.status(400).json({
+                message: "All password fields are required"
+            });
+        }
+
+        // Check new password confirmation
+        if (newPassword !== confirmPassword) {
+            return res.status(400).json({
+                message: "New password and confirm password do not match"
+            });
+        }
+
+        // Validate new password length
+        if (newPassword.length < 8) {
+            return res.status(400).json({
+                message: "New password must be at least 8 characters long"
+            });
+        }
+
+        // Find logged-in admin
+        const admin = await Admin.findById(req.admin._id);
+
+        if (!admin) {
+            return res.status(404).json({
+                message: "Admin not found"
+            });
+        }
+
+        // Verify current password
+        const isPasswordCorrect = await bcrypt.compare(
+            currentPassword,
+            admin.password
+        );
+
+        if (!isPasswordCorrect) {
+            return res.status(400).json({
+                message: "Current password is incorrect"
+            });
+        }
+
+        // Prevent using the same password
+        if (currentPassword === newPassword) {
+            return res.status(400).json({
+                message: "New password must be different from current password"
+            });
+        }
+
+        // Hash new password
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        // Update password
+        admin.password = hashedPassword;
+        await admin.save();
+
+        return res.status(200).json({
+            message: "Password changed successfully"
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            message: "Failed to change password",
+            error: error.message
+        });
+    }
+};
+
+
+const changeAdminEmail = async (req, res) => {
+    try {
+        const { newEmail, currentPassword } = req.body;
+
+        // Validate fields
+        if (!newEmail || !currentPassword) {
+            return res.status(400).json({
+                message: "New email and current password are required"
+            });
+        }
+
+        // Normalize email
+        const normalizedEmail = newEmail.trim().toLowerCase();
+
+        // Basic email validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(normalizedEmail)) {
+            return res.status(400).json({
+                message: "Please enter a valid email address"
+            });
+        }
+
+        // Find logged-in admin
+        const admin = await Admin.findById(req.admin._id);
+
+        if (!admin) {
+            return res.status(404).json({
+                message: "Admin not found"
+            });
+        }
+
+        // Verify current password
+        const isPasswordCorrect = await bcrypt.compare(
+            currentPassword,
+            admin.password
+        );
+
+        if (!isPasswordCorrect) {
+            return res.status(400).json({
+                message: "Current password is incorrect"
+            });
+        }
+
+        // Check if email is unchanged
+        if (admin.email === normalizedEmail) {
+            return res.status(400).json({
+                message: "This is already your current email"
+            });
+        }
+
+        // Check if email already exists
+        const existingAdmin = await Admin.findOne({
+            email: normalizedEmail
+        });
+
+        if (existingAdmin) {
+            return res.status(409).json({
+                message: "This email is already registered"
+            });
+        }
+
+        // Update email
+        admin.email = normalizedEmail;
+        await admin.save();
+
+        return res.status(200).json({
+            message: "Email updated successfully",
+            admin: {
+                id: admin._id,
+                name: admin.name,
+                email: admin.email,
+                role: admin.role
+            }
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            message: "Failed to update email",
+            error: error.message
+        });
+    }
+};
+
+
+export { loginAdmin, changeAdminPassword, changeAdminEmail };
