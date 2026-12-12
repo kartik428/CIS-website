@@ -27,7 +27,7 @@ app.use(cors({
         'https://cjs-frontend.vercel.app',
 
         // Production admin panel (add after deployment)
-        'https://YOUR-ADMIN.vercel.app'
+        'https://admin-cis.vercel.app'
     ],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization']
