@@ -21,11 +21,18 @@ app.use(cors({
     origin: [
         'http://localhost:5001',
         'http://localhost:5173',
-        'http://localhost:5174'
+        'http://localhost:5174',
+
+        // Production frontend
+        'https://cjs-frontend.vercel.app/',
+
+        // Production admin panel (add after deployment)
+        'https://YOUR-ADMIN.vercel.app'
     ],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
+
 
 
 app.use(express.json());
