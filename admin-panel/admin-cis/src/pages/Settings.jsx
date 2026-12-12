@@ -13,7 +13,7 @@ import {
   AtSign,
 } from "lucide-react";
 
-const API_URL = "http://localhost:5000/api/admin";
+const API_URL = "https://cjs-backend.onrender.com/api/admin";
 
 const Settings = () => {
   // Password form

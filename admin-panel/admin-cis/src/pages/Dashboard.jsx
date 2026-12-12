@@ -21,7 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "https://cjs-backend.onrender.com/api";
 
 const formatDate = (date) => {
   if (!date) return "—";
