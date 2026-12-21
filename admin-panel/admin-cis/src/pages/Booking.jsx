@@ -15,9 +15,10 @@ import {
     Eye,
     X
 } from "lucide-react";
+import api from "@/lib/api";
 
 
-const API_URL = import.meta.env.VITE_API_URL || "https://cjs-backend.onrender.com/api";
+const API_URL = import.meta.env.VITE_API_URL;
 
 const STATUSES = [
     "new",
@@ -70,13 +71,14 @@ const Bookings = () => {
         };
     };
 
+
     const fetchBookings = async () => {
         try {
             setLoading(true);
             setError("");
 
-            const response = await axios.get(
-                `https://cjs-backend.onrender.com/api/bookings`,
+            const response = await api.get(
+                "/bookings",
                 { headers: getHeaders() }
             );
 
@@ -100,7 +102,7 @@ const Bookings = () => {
             setUpdatingId(bookingId);
 
             const response = await axios.patch(
-                `https://cjs-backend.onrender.com/api/bookings/${bookingId}/status`,
+                `${API_URL}/bookings/${bookingId}/status`,
                 { status },
                 { headers: getHeaders() }
             );
@@ -367,101 +369,101 @@ const Bookings = () => {
 
 
 
-                                   {/* Quotation Dialog */}
-{selectedQuotation && (
-    <div
-        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/12 p-4"
-        onClick={() => setSelectedQuotation(null)}
-    >
-        <div
-            className="w-full max-w-4/12 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
-            onClick={(e) => e.stopPropagation()}
-        >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-                <div>
-                    <h3 className="text-lg font-semibold text-slate-900">
-                        Quotation Details
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                        {selectedQuotation.items.length} products selected
-                    </p>
-                </div>
+                                        {/* Quotation Dialog */}
+                                        {selectedQuotation && (
+                                            <div
+                                                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/12 p-4"
+                                                onClick={() => setSelectedQuotation(null)}
+                                            >
+                                                <div
+                                                    className="w-full max-w-4/12 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                >
+                                                    {/* Header */}
+                                                    <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                                                        <div>
+                                                            <h3 className="text-lg font-semibold text-slate-900">
+                                                                Quotation Details
+                                                            </h3>
+                                                            <p className="mt-1 text-sm text-slate-500">
+                                                                {selectedQuotation.items.length} products selected
+                                                            </p>
+                                                        </div>
 
-                <button
-                    type="button"
-                    onClick={() => setSelectedQuotation(null)}
-                    className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
-                >
-                    <X size={20} />
-                </button>
-            </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedQuotation(null)}
+                                                            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                                                        >
+                                                            <X size={20} />
+                                                        </button>
+                                                    </div>
 
-            {/* Products */}
-            <div className="max-h-[60vh] overflow-y-auto px-6 py-2">
-                {selectedQuotation.items.map((item, index) => (
-                    <div
-                        key={item.productId || index}
-                        className="flex items-center justify-between gap-4 border-b border-slate-100 py-4 last:border-0"
-                    >
-                        <div className="flex min-w-0 items-start gap-3">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-sm font-medium text-slate-600">
-                                {index + 1}
-                            </div>
+                                                    {/* Products */}
+                                                    <div className="max-h-[60vh] overflow-y-auto px-6 py-2">
+                                                        {selectedQuotation.items.map((item, index) => (
+                                                            <div
+                                                                key={item.productId || index}
+                                                                className="flex items-center justify-between gap-4 border-b border-slate-100 py-4 last:border-0"
+                                                            >
+                                                                <div className="flex min-w-0 items-start gap-3">
+                                                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-sm font-medium text-slate-600">
+                                                                        {index + 1}
+                                                                    </div>
 
-                            <div className="min-w-0">
-                                <p className="text-sm font-medium text-slate-800">
-                                    {item.name}
-                                </p>
+                                                                    <div className="min-w-0">
+                                                                        <p className="text-sm font-medium text-slate-800">
+                                                                            {item.name}
+                                                                        </p>
 
-                                <p className="mt-1 text-xs text-slate-500">
-                                    Quantity: {item.quantity}
-                                    {item.unit ? ` ${item.unit}` : ""}
-                                </p>
-                            </div>
-                        </div>
+                                                                        <p className="mt-1 text-xs text-slate-500">
+                                                                            Quantity: {item.quantity}
+                                                                            {item.unit ? ` ${item.unit}` : ""}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
 
-                        <div className="shrink-0 text-right">
-                            <p className="text-sm font-semibold text-slate-900">
-                                ₹{Number(item.subtotal || 0).toLocaleString("en-IN")}
-                            </p>
+                                                                <div className="shrink-0 text-right">
+                                                                    <p className="text-sm font-semibold text-slate-900">
+                                                                        ₹{Number(item.subtotal || 0).toLocaleString("en-IN")}
+                                                                    </p>
 
-                            <p className="mt-1 text-xs text-slate-500">
-                                ₹{Number(item.price || 0).toLocaleString("en-IN")} / unit
-                            </p>
-                        </div>
-                    </div>
-                ))}
-            </div>
+                                                                    <p className="mt-1 text-xs text-slate-500">
+                                                                        ₹{Number(item.price || 0).toLocaleString("en-IN")} / unit
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
 
-            {/* Footer */}
-            <div className="border-t border-slate-200 bg-white px-6 py-4">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <p className="text-sm font-semibold text-slate-800">
-                            Estimated Total
-                        </p>
-                        <p className="mt-1 text-xs text-slate-500">
-                            Final price subject to confirmation
-                        </p>
-                    </div>
+                                                    {/* Footer */}
+                                                    <div className="border-t border-slate-200 bg-white px-6 py-4">
+                                                        <div className="flex items-center justify-between">
+                                                            <div>
+                                                                <p className="text-sm font-semibold text-slate-800">
+                                                                    Estimated Total
+                                                                </p>
+                                                                <p className="mt-1 text-xs text-slate-500">
+                                                                    Final price subject to confirmation
+                                                                </p>
+                                                            </div>
 
-                    <p className="text-xl font-bold text-green-500">
-                        ₹{Number(selectedQuotation.estimatedTotal || 0).toLocaleString("en-IN")}
-                    </p>
-                </div>
+                                                            <p className="text-xl font-bold text-green-500">
+                                                                ₹{Number(selectedQuotation.estimatedTotal || 0).toLocaleString("en-IN")}
+                                                            </p>
+                                                        </div>
 
-                <button
-                    type="button"
-                    onClick={() => setSelectedQuotation(null)}
-                    className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                    Close
-                </button>
-            </div>
-        </div>
-    </div>
-)}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedQuotation(null)}
+                                                            className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                                                        >
+                                                            Close
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
 
 
                                     </div>

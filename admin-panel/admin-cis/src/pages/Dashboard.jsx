@@ -20,8 +20,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import api from "@/lib/api";
 
-const API_URL = "https://cjs-backend.onrender.com/api";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5001/api";
 
 const formatDate = (date) => {
   if (!date) return "—";
@@ -88,8 +89,8 @@ const Dashboard = () => {
 
       const [enquiryResult, bookingResult] =
         await Promise.allSettled([
-          axios.get(`${API_URL}/enquiries`, config),
-          axios.get(`${API_URL}/bookings`, config),
+          api.get("/enquiries", config),
+          api.get("/bookings", config),
         ]);
 
       const errors = [];
