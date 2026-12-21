@@ -2,6 +2,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import {
+  getCartItems,
+  saveCartItems,
+} from "../utils/cart.js";
 
 import {
   ArrowLeft,
@@ -85,54 +89,46 @@ function MaterialPreview() {
   const totalPrice = productPrice * quantity;
 
   // Add product to quotation cart
-  const handleAddToQuotation = () => {
-    if (!product || quantity < 1) return;
+const handleAddToQuotation = () => {
+  if (!product || quantity < 1) return;
 
-    try {
-      const cartItems = JSON.parse(
-        localStorage.getItem("quotationItems") || "[]"
-      );
+  try {
+    const cartItems = getCartItems();
 
-      const existingIndex = cartItems.findIndex(
-        (item) => item.productId === product._id
-      );
+    const existingIndex = cartItems.findIndex(
+      (item) => String(item.productId) === String(product._id)
+    );
 
-      if (existingIndex !== -1) {
-        cartItems[existingIndex].quantity += quantity;
+    if (existingIndex !== -1) {
+      cartItems[existingIndex].quantity += quantity;
 
-        cartItems[existingIndex].total =
-          cartItems[existingIndex].price *
-          cartItems[existingIndex].quantity;
-      } else {
-        cartItems.push({
-          productId: product._id,
-          category: category,
-          name: productName,
-          image: productImage,
-          price: productPrice,
-          unit: "item",
-          quantity,
-          options: {},
-          attributes: productAttributes,
-          total: totalPrice,
-        });
-      }
-
-      localStorage.setItem(
-        "quotationItems",
-        JSON.stringify(cartItems)
-      );
-
-      window.dispatchEvent(
-        new Event("quotationCartUpdated")
-      );
-
-      setAdded(true);
-    } catch (err) {
-      console.error("Quotation cart error:", err);
-      setError("Unable to add this product to quotation.");
+      cartItems[existingIndex].total =
+        Number(cartItems[existingIndex].price) *
+        cartItems[existingIndex].quantity;
+    } else {
+      cartItems.push({
+        productId: product._id,
+        category: category,
+        name: productName,
+        image: productImage,
+        price: productPrice,
+        unit: "item",
+        quantity,
+        options: {},
+        attributes: productAttributes,
+        total: totalPrice,
+      });
     }
-  };
+
+    // Save using the correct guest/customer cart key
+    saveCartItems(cartItems);
+
+    setAdded(true);
+  } catch (err) {
+    console.error("Quotation cart error:", err);
+    setError("Unable to add this product to quotation.");
+  }
+};
 
   // Loading state
   if (loading) {

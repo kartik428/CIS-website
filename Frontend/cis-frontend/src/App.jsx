@@ -12,6 +12,7 @@ import QuotationCart from "./pages/QuotationCart.jsx";
 import BookingFormRequest from "./pages/BookingFormRequest.jsx";
 import PackageDetails from "./pages/PackageDetails.jsx";
 import MyBookings from "./pages/MyBookings.jsx";
+import LoginSignup from "./pages/LoginSignup";
 
 function App() {
   return (
@@ -47,7 +48,8 @@ function App() {
           path="/packages/:packageId"
           element={<PackageDetails />}
         />
-      
+        <Route path="/login" element={<LoginSignup />} />
+
 
         <Route path="/my-bookings" element={<MyBookings />} />
       </Routes>

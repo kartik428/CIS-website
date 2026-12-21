@@ -12,8 +12,13 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useEffect } from "react";
+import {
+  getCartItems,
+  getCartKey,
+  clearCart,
+} from "../utils/cart";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
 
 function BookingFormRequest() {
   const location = useLocation();
@@ -78,15 +83,25 @@ function BookingFormRequest() {
 
   // Opening the authentication popup does NOT create a booking.
   // The booking details stay safely in formData while the customer authenticates.
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (loading || authLoading) return;
 
     setError("");
     setAuthError("");
-    setAuthEmail(formData.email.trim());
-    setAuthMode("login");
-    setShowAuthModal(true);
+
+    const token = localStorage.getItem("userToken");
+
+    if (token) {
+      // Already logged in: directly submit booking
+      await submitBookingAfterAuth(token);
+    } else {
+      // Not logged in: ask customer to log in
+      setAuthEmail(formData.email.trim());
+      setAuthMode("login");
+      setShowAuthModal(true);
+    }
   };
 
   // This function is called only after the customer login/signup succeeds.
@@ -144,6 +159,9 @@ function BookingFormRequest() {
       setBookingId(savedBooking.bookingId || "");
       setShowAuthModal(false);
       setSubmitted(true);
+      const cartKey = location.state?.quotation?.cartKey || getCartKey();
+
+      clearCart(cartKey);
     } catch (err) {
       console.error(
         "Booking submission error:",
@@ -196,17 +214,29 @@ function BookingFormRequest() {
       }
 
       localStorage.setItem("userToken", token);
+      window.dispatchEvent(new Event("userLogin"));
       await submitBookingAfterAuth(token);
     } catch (err) {
       console.error(
-        "Customer authentication error:",
+        "Booking submission error:",
         err.response?.data || err.message
       );
-      setAuthError(
-        err.response?.data?.message ||
-        err.message ||
-        "Unable to authenticate. Please check your details and try again."
-      );
+
+      if (err.response?.status === 401) {
+        // Token expired or invalid
+        localStorage.removeItem("userToken");
+
+        setAuthEmail(formData.email.trim());
+        setAuthMode("login");
+        setShowAuthModal(true);
+
+        setAuthError("Your session has expired. Please login again.");
+      } else {
+        setAuthError(
+          err.response?.data?.message ||
+          "Unable to submit booking. Please try again."
+        );
+      }
     } finally {
       setAuthLoading(false);
     }

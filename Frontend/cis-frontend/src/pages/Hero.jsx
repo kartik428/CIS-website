@@ -21,7 +21,6 @@ import {
     Award,
     Users,
     Star,
-    Play,
     ChevronRight,
     Send,
     Mail,
@@ -35,6 +34,8 @@ import { Link } from "react-router-dom";
 import { packages } from "../data/packages";
 import axios from "axios";
 import LocationMap from "./LocationMap";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const products = [
     {
@@ -577,7 +578,7 @@ function Contact() {
             setLoading(true);
 
             // Save enquiry in MongoDB
-            await axios.post("http://localhost:5000/api/enquiries", {
+            await axios.post(`${API_URL}/enquiries`, {
                 name: form.name,
                 phone: form.phone,
                 service: form.service,
@@ -858,7 +859,7 @@ export default function App() {
 
             {/* Floating WhatsApp shortcut – replace with actual number */}
             <a
-                href="https://wa.me/919818504139"
+                href="https://wa.me/919893166964"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Hi welcome toSmart india security solutions! How can we assist you?"
