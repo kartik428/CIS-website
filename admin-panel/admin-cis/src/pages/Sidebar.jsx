@@ -11,6 +11,7 @@ import {
   LogOut,
   X,
   Tag,
+  User,
 } from "lucide-react";
 
 import { NavLink, useNavigate } from "react-router-dom";
@@ -25,7 +26,7 @@ const menuItems = [
   { name: "Add products", path: "/dashboard/products", icon: Images },
   { name: "Bookings", path: "/dashboard/bookings", icon: Images },
   { name: "Enquiries", path: "/dashboard/enquiries", icon: MessageSquare },
-  // { name: "Website Content", path: "/dashboard/content", icon: Globe },
+  { name: "Users", path: "/dashboard/users", icon: User },
   { name: "Settings", path: "/dashboard/settings", icon: Settings },
 ];
 

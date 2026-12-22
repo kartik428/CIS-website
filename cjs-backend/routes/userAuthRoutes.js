@@ -7,6 +7,7 @@ import {
 } from "../controllers/userAuthController.js";
 
 import protectUser from "../middleware/userAuth.js";
+import { userLoginLimiter } from "../middleware/rateLimiter.js";
 
 const router = express.Router();
 
@@ -14,7 +15,7 @@ const router = express.Router();
 router.post("/signup", signupUser);
 
 // Customer Login
-router.post("/login", loginUser);
+router.post("/login", userLoginLimiter, loginUser);
 
 // Protected Customer Profile
 router.get("/profile", protectUser, (req, res) => {

@@ -16,6 +16,7 @@ import Brands from "./pages/Brands";
 import Bookings from "./pages/Booking";
 import Enquiry from "./pages/Enquiry";
 import Settings from "./pages/Settings";
+import UsersAndAdmins from "./pages/UsersAndAdmins";
 const App = () => {
   return (
     <AuthProvider>
@@ -35,6 +36,7 @@ const App = () => {
               <Route path="bookings" element={<Bookings />} />
               <Route path="enquiries" element={<Enquiry />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="users" element={<UsersAndAdmins />} />
               
 
               <Route path="services" element={<ModulePage />} />
