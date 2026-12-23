@@ -1,4 +1,3 @@
-
 import express from "express";
 
 import {
@@ -8,14 +7,15 @@ import {
   updateBrand,
   deleteBrand,
 } from "../controllers/brandsController.js";
+import cacheMiddleware from "../middleware/cacheMiddleware.js";
 
 const router = express.Router();
 
 // GET: All brands
-router.get("/", getBrands);
+router.get("/", cacheMiddleware(1800, "brands"), getBrands);
 
 // GET: Single brand
-router.get("/:id", getBrandById);
+router.get("/:id", cacheMiddleware(1800, "brand"), getBrandById);
 
 // POST: Create brand
 router.post("/", createBrand);

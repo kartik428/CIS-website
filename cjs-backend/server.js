@@ -15,7 +15,12 @@ import enquiryRoutes from "./routes/enquiryRoutes.js";
 import userAuthRoutes from "./routes/userAuthRoutes.js";
 
 // Import rate limiters
-import { adminApiLimiter, userApiLimiter, separateApiLimiter } from "./middleware/rateLimiter.js";
+import {
+  adminApiLimiter,
+  userApiLimiter,
+  separateApiLimiter,
+} from "./middleware/rateLimiter.js";
+import redisClient from "./config/redis.js";
 
 dotenv.config();
 
@@ -64,17 +69,6 @@ app.use(
   userAuthRoutes,
 );
 
-// USER APIs
-
-// app.use('/api/packages', userApiLimiter, packageRoutes);
-// app.use('/api/categories', userApiLimiter, categoryRoutes);
-// app.use('/api/subcategories', userApiLimiter, subcategoryRoutes);
-// app.use('/api/products', userApiLimiter, productRoutes);
-// app.use('/api/brands', userApiLimiter, brandRoutes);
-// app.use('/api/bookings', userApiLimiter, bookingRoutes);
-// app.use('/api/enquiries', userApiLimiter, enquiryRoutes);
-
-
 // Shared data APIs
 app.use("/api/packages", separateApiLimiter, packageRoutes);
 app.use("/api/categories", separateApiLimiter, categoryRoutes);
@@ -85,17 +79,34 @@ app.use("/api/bookings", separateApiLimiter, bookingRoutes);
 app.use("/api/enquiries", separateApiLimiter, enquiryRoutes);
 
 //server
+
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   try {
+    // Connect MongoDB
     await connectDB();
 
+    // Connect Redis (optional)
+    try {
+      if (process.env.REDIS_URL) {
+        await redisClient.connect();
+        console.log("Redis connected successfully");
+      } else {
+        console.log("Redis URL not configured. Caching disabled.");
+      }
+    } catch (redisError) {
+      console.error("Redis connection failed:", redisError.message);
+      console.log("Server continuing without Redis...");
+    }
+
+    // Start Express server
     app.listen(PORT, () => {
       console.log(
-        `Server running in ${process.env.NODE_ENV || "development"} mode on port ${PORT}`,
+        `Server running in ${process.env.NODE_ENV || "development"} mode on port ${PORT}`
       );
     });
+
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);

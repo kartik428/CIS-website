@@ -1,8 +1,8 @@
-
 import Product from "../models/productModel.js";
 import Category from "../models/categoryModel.js";
 import Subcategory from "../models/subcategoryModel.js";
 import Brand from "../models/brandsModel.js";
+import { deleteCacheByPattern } from "../utils/cacheUtils.js";
 
 // Create Product
 export const createProduct = async (req, res) => {
@@ -71,8 +71,7 @@ export const createProduct = async (req, res) => {
     if (childSubcategory.category.toString() !== category) {
       return res.status(400).json({
         success: false,
-        message:
-          "Selected subcategory does not belong to this category",
+        message: "Selected subcategory does not belong to this category",
       });
     }
 
@@ -110,6 +109,9 @@ export const createProduct = async (req, res) => {
       isActive: isActive !== undefined ? isActive : true,
       attributes: Array.isArray(attributes) ? attributes : [],
     });
+
+    // Clear cached product lists
+    await deleteCacheByPattern("products:/api/products*");
 
     res.status(201).json({
       success: true,
@@ -176,13 +178,7 @@ export const getProductById = async (req, res) => {
 // Update Product
 export const updateProduct = async (req, res) => {
   try {
-    const {
-      category,
-      subcategory,
-      brand,
-      price,
-      attributes,
-    } = req.body;
+    const { category, subcategory, brand, price, attributes } = req.body;
 
     const product = await Product.findById(req.params.id);
 
@@ -194,8 +190,7 @@ export const updateProduct = async (req, res) => {
     }
 
     const newCategory = category || product.category.toString();
-    const newSubcategory =
-      subcategory || product.subcategory.toString();
+    const newSubcategory = subcategory || product.subcategory.toString();
     const newBrand = brand || product.brand?.toString();
 
     // Check Category
@@ -222,8 +217,7 @@ export const updateProduct = async (req, res) => {
     if (childSubcategory.category.toString() !== newCategory) {
       return res.status(400).json({
         success: false,
-        message:
-          "Selected subcategory does not belong to this category",
+        message: "Selected subcategory does not belong to this category",
       });
     }
 
@@ -306,6 +300,10 @@ export const updateProduct = async (req, res) => {
 
     await product.save();
 
+    // Clear cached product lists
+    await deleteCacheByPattern("products:/api/products*");
+    await deleteCacheByPattern(`product:/api/products/${req.params.id}`);
+
     // Return populated product
     await product.populate([
       { path: "category", select: "title slug" },
@@ -337,7 +335,10 @@ export const deleteProduct = async (req, res) => {
         message: "Product not found",
       });
     }
-
+    // Clear Redis cache
+    await deleteCacheByPattern("products:/api/products*");
+    await deleteCacheByPattern(`product:/api/products/${req.params.id}`);
+    
     res.status(200).json({
       success: true,
       message: "Product deleted successfully",

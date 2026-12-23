@@ -10,12 +10,13 @@ import {
 } from "../controllers/productController.js";
 
 import protect from "../middleware/authMiddleware.js";
+import cacheMiddleware from "../middleware/cacheMiddleware.js";
 
 const router = express.Router();
 
 // Public routes
-router.get("/", getProducts);
-router.get("/:id", getProductById);
+router.get("/", cacheMiddleware(300, "products"), getProducts);
+router.get("/:id", cacheMiddleware(300, "product"), getProductById);
 
 // Protected admin routes
 router.post("/", protect, createProduct);

@@ -9,12 +9,13 @@ import {
 } from "../controllers/packageController.js";
 
 import protect from "../middleware/authMiddleware.js";
+import cacheMiddleware from "../middleware/cacheMiddleware.js";
 
 const router = express.Router();
 
 // Public route
-router.get("/", getPackages);
-router.get("/:id", getPackageById);
+router.get("/", cacheMiddleware(600, "packages"), getPackages);
+router.get("/:id", cacheMiddleware(600, "package"), getPackageById);
 
 // Protected admin routes
 router.post("/", protect, createPackage);
