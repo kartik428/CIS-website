@@ -13,6 +13,10 @@ import brandRoutes from "./routes/brandsRoute.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
 import enquiryRoutes from "./routes/enquiryRoutes.js";
 import userAuthRoutes from "./routes/userAuthRoutes.js";
+import transactionRoutes from "./routes/transactionRoutes.js";
+import expenseRoutes from "./routes/expenseRoutes.js";
+import financeRoutes from "./routes/financeRoutes.js";
+import paymentRouter from "./routes/paymentRoutes.js";
 
 // Import rate limiters
 import {
@@ -78,8 +82,11 @@ app.use("/api/brands", separateApiLimiter, brandRoutes);
 app.use("/api/bookings", separateApiLimiter, bookingRoutes);
 app.use("/api/enquiries", separateApiLimiter, enquiryRoutes);
 
+app.use("/api/admin/transactions", transactionRoutes);
+app.use("/api/admin/expenses", expenseRoutes);
+app.use("/api/admin/finance", financeRoutes);
+app.use("/api/payments", paymentRouter);
 //server
-
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {

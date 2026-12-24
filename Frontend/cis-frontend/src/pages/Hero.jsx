@@ -1,12 +1,8 @@
-
-import { useState } from "react";
 import {
     ShieldCheck,
     Camera,
-    Menu,
     X,
     ArrowRight,
-    ArrowUpRight,
     CheckCircle2,
     Phone,
     MessageCircle,
@@ -25,15 +21,18 @@ import {
     Send,
     Mail,
     Zap,
-    Video,
     Lock,
+    Video,
+    ChevronLeft,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "@/ComponentsMain/Navbar";
 import { Link } from "react-router-dom";
 import { packages } from "../data/packages";
-import axios from "axios";
 import LocationMap from "./LocationMap";
+import { useEffect, useState, useRef } from "react";
+import axios from "axios";
+
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -367,83 +366,246 @@ function OurServices() {
     );
 }
 
+
 // 6. CCTV PACKAGES
+
 function Packages() {
+    const [packages, setPackages] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const sliderRef = useRef(null);
+
+    useEffect(() => {
+        const fetchPackages = async () => {
+            try {
+                const response = await axios.get(
+                    `${import.meta.env.VITE_API_URL}/packages`
+                );
+
+                const data = Array.isArray(response.data)
+                    ? response.data
+                    : response.data.packages || response.data.data || [];
+
+                setPackages(data.filter((pkg) => pkg.isActive !== false));
+            } catch (err) {
+                console.error("Packages fetching error:", err);
+                setError("Unable to load packages. Please try again.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchPackages();
+    }, []);
+
+    const scrollSlider = (direction) => {
+        if (!sliderRef.current) return;
+
+        sliderRef.current.scrollBy({
+            left: direction === "next" ? 380 : -380,
+            behavior: "smooth",
+        });
+    };
+
+    const cleanFeature = (feature) => {
+        return String(feature)
+            .replace(/^["']|["']$/g, "")
+            .replace(/,+$/g, "")
+            .trim();
+    };
+
+    if (loading) {
+        return (
+            <section id="packages" className="bg-white px-5 py-24 lg:px-8">
+                <div className="mx-auto max-w-7xl text-center">
+                    <div className="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+                    <p className="mt-4 text-sm text-slate-500">
+                        Loading security packages...
+                    </p>
+                </div>
+            </section>
+        );
+    }
+
+    if (error) {
+        return (
+            <section id="packages" className="bg-white px-5 py-24 lg:px-8">
+                <div className="mx-auto max-w-7xl text-center">
+                    <p className="font-medium text-red-600">{error}</p>
+                </div>
+            </section>
+        );
+    }
+
     return (
-        <section id="packages" className="bg-white px-5 py-24 lg:px-8">
+        <section id="packages" className="overflow-hidden bg-white px-5 py-24 lg:px-8">
             <div className="mx-auto max-w-7xl">
-                <SectionHeading
-                    eyebrow="Security Packages"
-                    title="Choose the Right Setup"
-                    description="Explore CCTV packages for homes, offices and businesses. Compare the equipment and choose a setup that suits your security needs."
-                />
 
-                <div className="mt-14 grid items-stretch gap-7 lg:grid-cols-3">
-                    {packages.map((pkg) => (
+                {/* Section Heading */}
+                <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+
+                    <div className="max-w-2xl text-left [&_*]:text-left">
+                        <SectionHeading
+                            eyebrow="Security Packages"
+                            title="Choose the Right Setup"
+                            description="Explore CCTV packages for homes, offices and businesses. Compare the equipment and choose a setup that suits your security needs."
+                        />
+                    </div>
+
+                    {/* Slider Controls */}
+                    {packages.length > 1 && (
+                        <div className="flex shrink-0 items-center gap-3">
+                            <button
+                                onClick={() => scrollSlider("prev")}
+                                aria-label="Previous packages"
+                                className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 text-slate-700 transition hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+                            >
+                                <ChevronLeft size={21} />
+                            </button>
+
+                            <button
+                                onClick={() => scrollSlider("next")}
+                                aria-label="Next packages"
+                                className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 text-slate-700 transition hover:border-blue-600 hover:bg-blue-600 hover:text-white"
+                            >
+                                <ChevronRight size={21} />
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                {packages.length === 0 ? (
+                    <div className="mt-14 rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+                        <Video size={36} className="mx-auto text-slate-400" />
+                        <p className="mt-4 font-semibold text-slate-600">
+                            No packages available right now.
+                        </p>
+                    </div>
+                ) : (
+                    <>
+                        {/* Package Slider */}
                         <div
-                            key={pkg.id}
-                            className={`relative flex flex-col rounded-3xl border p-8 ${pkg.popular
-                                ? "border-blue-600 bg-slate-950 text-white shadow-xl"
-                                : "border-slate-200 bg-white text-slate-900"
-                                }`}
+                            ref={sliderRef}
+                            className="mt-14 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-8 sm:gap-6 lg:gap-7"
+                            style={{
+                                scrollbarWidth: "thin",
+                                scrollbarColor: "#cbd5e1 transparent",
+                            }}
                         >
-                            {pkg.popular && (
-                                <span className="absolute -top-4 left-8 rounded-full bg-blue-600 px-5 py-2 text-xs font-bold text-white">
-                                    POPULAR CHOICE
-                                </span>
-                            )}
+                            {packages.map((pkg, index) => {
+                                const isPopular = pkg.isPopular === true;
 
-                            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
-                                <Video size={28} />
-                            </div>
+                                const cardWidth =
+                                    packages.length <= 2
+                                        ? "lg:basis-[calc((100%-1.75rem)/2)]"
+                                        : "lg:basis-[calc((100%-3.5rem)/3)]";
 
-                            <h3 className="text-2xl font-extrabold">{pkg.name}</h3>
+                                return (
+                                    <div
+                                        key={pkg._id}
+                                        className={`relative flex min-h-[570px] w-[88%] shrink-0 snap-start flex-col rounded-3xl border p-7 transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-[65%] sm:p-8 lg:w-auto ${cardWidth} ${isPopular
+                                            ? "border-blue-600 bg-slate-950 text-white shadow-lg shadow-blue-100"
+                                            : "border-slate-200 bg-white text-slate-900 shadow-sm"
+                                            }`}
+                                    >
+                                        {/* Popular Badge */}
+                                        {isPopular && (
+                                            <span className="absolute left-64 top-5 rounded-full bg-blue-600 px-4 py-2 text-[11px] font-extrabold tracking-wider text-white">
+                                                POPULAR CHOICE
+                                            </span>
+                                        )}
 
-                            <p className={`mt-3 min-h-12 text-sm leading-6 ${pkg.popular ? "text-slate-300" : "text-slate-500"
-                                }`}>
-                                {pkg.description}
+                                        {/* Icon */}
+                                        <div className={`mb-7 flex h-14 w-14 items-center justify-center rounded-2xl ${isPopular
+                                            ? "bg-blue-100 text-blue-700"
+                                            : "bg-blue-50 text-blue-600"
+                                            }`}>
+                                            <Video size={28} />
+                                        </div>
+
+                                        {/* Name */}
+                                        <h3 className="text-2xl font-extrabold leading-tight">
+                                            {pkg.name}
+                                        </h3>
+
+                                        {/* Description */}
+                                        <p className={`mt-3 min-h-[60px] text-sm leading-6 ${isPopular
+                                            ? "text-slate-300"
+                                            : "text-slate-500"
+                                            }`}>
+                                            {pkg.description}
+                                        </p>
+
+                                        {/* Camera Count */}
+                                        <div className="my-7 border-y border-slate-200/20 py-6">
+                                            <p className="text-3xl font-black leading-tight">
+                                                {pkg.cameras} CCTV Cameras
+                                            </p>
+
+                                            <p className={`mt-2 text-xs ${isPopular
+                                                ? "text-slate-400"
+                                                : "text-slate-500"
+                                                }`}>
+                                                Package configuration
+                                            </p>
+                                        </div>
+
+                                        {/* Features */}
+                                        <div className="flex-1 space-y-4">
+                                            {pkg.features?.map((feature, i) => (
+                                                <div
+                                                    key={`${pkg._id}-${i}`}
+                                                    className="flex items-start gap-3"
+                                                >
+                                                    <CheckCircle2
+                                                        size={19}
+                                                        className="mt-0.5 shrink-0 text-blue-500"
+                                                    />
+
+                                                    <span className={`text-sm leading-6 ${isPopular
+                                                        ? "text-slate-200"
+                                                        : "text-slate-600"
+                                                        }`}>
+                                                        {cleanFeature(feature)}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {/* Button */}
+                                        <Link
+                                            to={`/packages/${pkg._id}`}
+                                            className={`mt-9 flex items-center justify-center gap-3 rounded-full px-5 py-4 text-sm font-bold transition ${isPopular
+                                                ? "bg-blue-600 text-white hover:bg-blue-500"
+                                                : "bg-slate-900 text-white hover:bg-blue-600"
+                                                }`}
+                                        >
+                                            View Package Details
+                                            <ArrowRight size={18} />
+                                        </Link>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Scroll Indicator */}
+                        <div className="mt-2 flex items-center justify-between">
+                            <p className="text-xs text-slate-400">
+                                Showing {packages.length} available packages
                             </p>
 
-                            <div className="my-7 border-y border-slate-200/20 py-5">
-                                <p className="text-3xl font-black">{pkg.cameras}</p>
-                                <p className={`mt-2 text-xs ${pkg.popular ? "text-slate-400" : "text-slate-500"
-                                    }`}>
-                                    Example configuration
-                                </p>
-                            </div>
-
-                            <div className="flex-1 space-y-4">
-                                {pkg.features.map((feature) => (
-                                    <div key={feature} className="flex items-start gap-3">
-                                        <CheckCircle2
-                                            size={18}
-                                            className="mt-0.5 shrink-0 text-blue-500"
-                                        />
-                                        <span className={`text-sm ${pkg.popular ? "text-slate-200" : "text-slate-600"
-                                            }`}>
-                                            {feature}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <Link
-                                to={`/packages/${pkg.id}`}
-                                className={`mt-9 flex items-center justify-center gap-2 rounded-full px-5 py-4 text-sm font-bold transition ${pkg.popular
-                                    ? "bg-blue-600 text-white hover:bg-blue-500"
-                                    : "bg-slate-900 text-white hover:bg-blue-600"
-                                    }`}
-                            >
-                                View Package Details
-                                <ArrowRight size={17} />
-                            </Link>
+                            <p className="text-xs font-medium text-blue-600">
+                                Swipe or scroll to explore →
+                            </p>
                         </div>
-                    ))}
-                </div>
+                    </>
+                )}
             </div>
         </section>
     );
 }
+
+
 
 // 7. WHY CHOOSE US
 function WhyChooseUs() {

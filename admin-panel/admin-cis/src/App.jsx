@@ -17,6 +17,8 @@ import Bookings from "./pages/Booking";
 import Enquiry from "./pages/Enquiry";
 import Settings from "./pages/Settings";
 import UsersAndAdmins from "./pages/UsersAndAdmins";
+import Finance from "./pages/Finance";
+
 const App = () => {
   return (
     <AuthProvider>
@@ -37,7 +39,7 @@ const App = () => {
               <Route path="enquiries" element={<Enquiry />} />
               <Route path="settings" element={<Settings />} />
               <Route path="users" element={<UsersAndAdmins />} />
-              
+              <Route path="finance" element={<Finance />} />
 
               <Route path="services" element={<ModulePage />} />
               <Route path="gallery" element={<ModulePage />} />

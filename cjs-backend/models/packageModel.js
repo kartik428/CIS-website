@@ -31,8 +31,12 @@ const packageSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isPopular: {
+      type: Boolean,
+      default: false,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Package = mongoose.model("Package", packageSchema);

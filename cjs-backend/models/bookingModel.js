@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const bookingSchema = new mongoose.Schema(
@@ -6,6 +7,28 @@ const bookingSchema = new mongoose.Schema(
       type: String,
       unique: true,
       trim: true,
+    },
+
+    package: {
+      packageId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Package",
+        default: null,
+      },
+      name: {
+        type: String,
+        default: "",
+      },
+      price: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+      cameras: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
     },
 
     quotation: {
@@ -49,6 +72,25 @@ const bookingSchema = new mongoose.Schema(
         default: 0,
         min: 0,
       },
+    },
+
+    installation: {
+      charges: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+      cameraCount: {
+        type: Number,
+        default: 0,
+        min: 0,
+      },
+    },
+
+    paymentStatus: {
+      type: String,
+      enum: ["unpaid", "paid"],
+      default: "unpaid",
     },
 
     customer: {
@@ -142,7 +184,7 @@ const bookingSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  },
+  }
 );
 
 bookingSchema.pre("validate", function () {

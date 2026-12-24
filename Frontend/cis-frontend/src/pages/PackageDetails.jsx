@@ -1,201 +1,335 @@
 
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  ShieldCheck,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
   Video,
-  Phone,
 } from "lucide-react";
-import { packages } from "../data/packages.js";
 
+const API_URL = import.meta.env.VITE_API_URL;
 
 function PackageDetails() {
   const { packageId } = useParams();
+  const navigate = useNavigate();
+  const sliderRef = useRef(null);
 
-  const selectedPackage = packages.find(
-    (pkg) => pkg.id === packageId
-  );
- console.log("URL package ID:", packageId);
-console.log("Imported packages:", packages);
-console.log("Package IDs:", packages.map((pkg) => pkg.id));
+  const [packages, setPackages] = useState([]);
+  const [selectedPackage, setSelectedPackage] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
+  useEffect(() => {
+    const fetchPackages = async () => {
+      try {
+        setLoading(true);
+        setError("");
 
-console.log("Selected package:", selectedPackage);
+        const response = await axios.get(`${API_URL}/packages`);
 
-  if (!selectedPackage) {
+        const packageData = response.data?.packages || [];
+
+        const activePackages = packageData.filter(
+          (pkg) => pkg.isActive !== false
+        );
+
+        setPackages(activePackages);
+
+        const selected = activePackages.find(
+          (pkg) => pkg._id === packageId
+        );
+
+        if (packageId && !selected) {
+          setSelectedPackage(null);
+          setError("Package not found or currently unavailable.");
+          return;
+        }
+
+        setSelectedPackage(selected || activePackages[0] || null);
+      } catch (err) {
+        console.error("Package fetching error:", err);
+        setError("Unable to load package details. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (!API_URL) {
+      setError("API configuration is missing.");
+      setLoading(false);
+      return;
+    }
+
+    fetchPackages();
+  }, [packageId]);
+
+  const handlePackageSelect = (pkg) => {
+    if (!pkg?._id) return;
+    navigate(`/packages/${pkg._id}`);
+  };
+
+  const handleBooking = () => {
+    if (!selectedPackage) return;
+
+    navigate("/booking-form-request", {
+      state: {
+        selectedPackage,
+      },
+    });
+  };
+
+  const scrollPackages = (direction) => {
+    sliderRef.current?.scrollBy({
+      left: direction === "next" ? 320 : -320,
+      behavior: "smooth",
+    });
+  };
+
+  const formatPrice = (price) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(Number(price) || 0);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (error || !selectedPackage) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-5 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">
-          Package Not Found
-        </h1>
+        <Camera size={42} className="text-slate-400" />
+        <h2 className="mt-4 text-xl font-bold text-slate-900">
+          {error || "No packages available"}
+        </h2>
         <Link
           to="/"
-          className="mt-5 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white"
+          className="mt-5 rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          Browse Packages
+          Back to Home
         </Link>
       </div>
     );
   }
 
+  const features = Array.isArray(selectedPackage.features)
+    ? selectedPackage.features
+    : [];
+
   return (
-    <div className="min-h-screen bg-slate-50">
+    <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6 lg:py-14">
+      <div className="mx-auto max-w-6xl">
 
-      {/* Hero */}
-      <section className="bg-slate-950 px-5 py-16 text-white lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <Link
-            to="/"
-            className="mb-8 inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white"
-          >
-            <ArrowLeft size={17} />
-            Back to Packages
-          </Link>
+        {/* Back navigation */}
+        <Link
+          to="/"
+          className="mb-7 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-blue-600"
+        >
+          <ArrowLeft size={17} />
+          Back to Home
+        </Link>
 
-          <div className="grid items-center gap-10 lg:grid-cols-2">
-            <div>
-              <span className="rounded-full bg-blue-500/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-300">
-                {selectedPackage.property}
-              </span>
+        {/* Package preview */}
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <div className="grid lg:grid-cols-2">
 
-              <h1 className="mt-6 text-4xl font-black leading-tight sm:text-5xl">
-                {selectedPackage.name}
-              </h1>
-
-              <p className="mt-5 max-w-xl leading-7 text-slate-300">
-                {selectedPackage.description}
-              </p>
-
-              <div className="mt-8 flex items-center gap-3">
-                <Video className="text-blue-400" size={24} />
-                <span className="text-lg font-bold">
-                  {selectedPackage.cameras}
-                </span>
-              </div>
-
-              <Link
-                to="/booking-form-request"
-                state={{ selectedPackage: selectedPackage }}
-                className="mt-9 inline-flex items-center gap-3 rounded-full bg-blue-600 px-7 py-4 font-bold text-white transition hover:bg-blue-500"
-              >
-                Request This Package - Free
-                <ArrowRight size={19} />
-              </Link>
-
-              <p className="mt-4 text-sm text-slate-400">
-                No advance payment. No online payment required.
-              </p>
-            </div>
-
-            <div className="overflow-hidden rounded-3xl">
-              <img
-                src={selectedPackage.image}
-                alt={selectedPackage.name}
-                className="h-80 w-full object-cover lg:h-[420px]"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Package Equipment */}
-      <section className="px-5 py-20 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="max-w-2xl">
-            <span className="text-sm font-bold uppercase tracking-wider text-blue-600">
-              Package Breakdown
-            </span>
-
-            <h2 className="mt-3 text-3xl font-extrabold text-slate-900">
-              What's Included?
-            </h2>
-
-            <p className="mt-3 leading-7 text-slate-500">
-              Here's an overview of the equipment included in this
-              example configuration. Final specifications will be
-              discussed before confirming your order.
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
-            {selectedPackage.equipment.map((item) => (
-              <div
-                key={item.name}
-                className="rounded-2xl border border-slate-200 bg-white p-6"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-lg font-bold text-slate-900">
-                    {item.name}
-                  </h3>
-
-                  <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                    {item.quantity}
-                  </span>
+            {/* Package image */}
+            <div className="relative min-h-[260px] bg-slate-100 lg:min-h-[480px]">
+              {selectedPackage.image ? (
+                <img
+                  src={selectedPackage.image}
+                  alt={selectedPackage.name}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full min-h-[260px] items-center justify-center">
+                  <Camera size={70} className="text-slate-300" />
                 </div>
+              )}
 
-                <p className="mt-3 text-sm leading-6 text-slate-500">
-                  {item.details}
+              <div className="absolute left-5 top-5 rounded-full bg-white/95 px-4 py-2 text-xs font-bold text-blue-700 shadow-sm">
+                CCTV SECURITY PACKAGE
+              </div>
+            </div>
+
+            {/* Package information */}
+            <div className="flex flex-col p-6 sm:p-9 lg:p-10">
+
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
+                  Package Details
+                </p>
+
+                <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+                  {selectedPackage.name}
+                </h1>
+
+                <p className="mt-4 text-sm leading-7 text-slate-500">
+                  {selectedPackage.description}
                 </p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Features */}
-      <section className="bg-white px-5 py-20 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <h2 className="text-3xl font-extrabold text-slate-900">
-            Installation & Services
-          </h2>
+              {/* Price and camera information */}
+              <div className="mt-7 grid grid-cols-2 gap-4">
+                <div className="rounded-2xl bg-blue-50 p-4">
+                  <div className="flex items-center gap-2 text-blue-600">
+                    <Video size={19} />
+                    <span className="text-xs font-semibold">Cameras</span>
+                  </div>
+                  <p className="mt-2 text-2xl font-extrabold text-slate-900">
+                    {selectedPackage.cameras || 0}
+                  </p>
+                </div>
 
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {selectedPackage.features.map((feature) => (
-              <div key={feature} className="flex items-center gap-3">
-                <CheckCircle2 className="shrink-0 text-blue-600" size={21} />
-                <span className="font-medium text-slate-700">
-                  {feature}
-                </span>
+                <div className="rounded-2xl bg-slate-50 p-4">
+                  <p className="text-xs font-semibold text-slate-500">
+                    Package Price
+                  </p>
+                  <p className="mt-2 text-2xl font-extrabold text-slate-900">
+                    {formatPrice(selectedPackage.price)}
+                  </p>
+                </div>
               </div>
-            ))}
+
+              {/* Features */}
+              <div className="mt-8">
+                <h2 className="text-base font-bold text-slate-900">
+                  What's Included
+                </h2>
+
+                {features.length > 0 ? (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {features.map((feature, index) => (
+                      <div
+                        key={`${selectedPackage._id}-${index}`}
+                        className="flex items-start gap-2.5 text-sm text-slate-600"
+                      >
+                        <CheckCircle2
+                          size={18}
+                          className="mt-0.5 shrink-0 text-blue-600"
+                        />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-400">
+                    Package features will be updated soon.
+                  </p>
+                )}
+              </div>
+
+              {/* Booking button */}
+              <div className="mt-auto pt-9">
+                <button
+                  onClick={handleBooking}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-4 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
+                >
+                  Book This Package
+                  <ArrowRight size={18} />
+                </button>
+
+                <p className="mt-3 text-center text-xs text-slate-400">
+                  Submit a booking request and our team will contact you.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-      </section>
 
-      {/* Free Booking */}
-      <section className="px-5 py-16 lg:px-8">
-        <div className="mx-auto max-w-5xl rounded-3xl bg-blue-600 p-8 text-white sm:p-12">
-          <div className="flex flex-col items-center text-center">
-            <ShieldCheck size={42} />
+        {/* Other packages */}
+        {packages.length > 1 && (
+          <section className="mt-12">
+            <div className="mb-5 flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">
+                  Explore Other Packages
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Compare and choose another setup.
+                </p>
+              </div>
 
-            <h2 className="mt-5 text-3xl font-extrabold">
-              Ready to Secure Your Property?
-            </h2>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => scrollPackages("prev")}
+                  aria-label="Previous packages"
+                  className="rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 transition hover:border-blue-600 hover:text-blue-600"
+                >
+                  <ChevronLeft size={19} />
+                </button>
 
-            <p className="mt-4 max-w-xl leading-7 text-blue-100">
-              Submit a free booking request. Our team will contact you
-              to discuss camera placement, equipment and final pricing.
-            </p>
+                <button
+                  onClick={() => scrollPackages("next")}
+                  aria-label="Next packages"
+                  className="rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 transition hover:border-blue-600 hover:text-blue-600"
+                >
+                  <ChevronRight size={19} />
+                </button>
+              </div>
+            </div>
 
-            <Link
-              to="/booking-form-request"
-              state={{ selectedPackage: selectedPackage }}
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 font-bold text-blue-700 transition hover:bg-blue-50"
+            <div
+              ref={sliderRef}
+              className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4"
             >
-              Book This Package for Free
-              <ArrowRight size={18} />
-            </Link>
+              {packages
+                .filter((pkg) => pkg._id !== selectedPackage._id)
+                .map((pkg) => (
+                  <button
+                    key={pkg._id}
+                    type="button"
+                    onClick={() => handlePackageSelect(pkg)}
+                    className="flex w-[250px] shrink-0 snap-start items-center gap-4 rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-blue-400 hover:shadow-md sm:w-[290px]"
+                  >
+                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                      {pkg.image ? (
+                        <img
+                          src={pkg.image}
+                          alt={pkg.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <Camera size={28} className="text-slate-300" />
+                        </div>
+                      )}
+                    </div>
 
-            <p className="mt-4 text-sm text-blue-100">
-              <Phone size={14} className="mr-1 inline" />
-              No payment required to submit your request.
-            </p>
-          </div>
-        </div>
-      </section>
-    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-bold text-slate-900">
+                        {pkg.name}
+                      </h3>
+                      <p className="mt-1 text-sm font-bold text-blue-600">
+                        {formatPrice(pkg.price)}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {pkg.cameras || 0} Cameras
+                      </p>
+                    </div>
+
+                    <ArrowRight
+                      size={17}
+                      className="shrink-0 text-slate-400"
+                    />
+                  </button>
+                ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
   );
 }
 

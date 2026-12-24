@@ -10,6 +10,7 @@ const initialForm = {
   features: "",
   image: "",
   isActive: true,
+  isPopular: false,
 };
 
 export default function Packages() {
@@ -67,6 +68,7 @@ export default function Packages() {
           .filter(Boolean),
         image: form.image.trim(),
         isActive: form.isActive,
+        isPopular: form.isPopular,
       };
 
       if (editingId) {
@@ -99,6 +101,7 @@ export default function Packages() {
       features: (item.features || []).join("\n"),
       image: item.image || "",
       isActive: item.isActive ?? true,
+      isPopular: item.isPopular ?? false,
     });
 
     setError("");
@@ -271,16 +274,31 @@ export default function Packages() {
               />
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                name="isActive"
-                checked={form.isActive}
-                onChange={handleChange}
-                className="h-4 w-4 accent-black"
-              />
-              Make package active
-            </label>
+         <div className="flex flex-col gap-3">
+
+  <label className="flex items-center gap-2 text-sm text-slate-700">
+    <input
+      type="checkbox"
+      name="isActive"
+      checked={form.isActive}
+      onChange={handleChange}
+      className="h-4 w-4 accent-blue-600"
+    />
+    Make package active
+  </label>
+
+  <label className="flex items-center gap-2 text-sm text-slate-700">
+    <input
+      type="checkbox"
+      name="isPopular"
+      checked={form.isPopular}
+      onChange={handleChange}
+      className="h-4 w-4 accent-blue-600"
+    />
+    Mark as Popular Choice
+  </label>
+
+</div>
 
             <div className="flex gap-3 pt-2">
               <button
@@ -366,11 +384,10 @@ export default function Packages() {
 
                       <td className="px-3 py-4">
                         <span
-                          className={`rounded-md px-2 py-1 text-xs font-medium ${
-                            item.isActive
-                              ? "bg-green-100 text-green-700"
-                              : "bg-slate-100 text-slate-600"
-                          }`}
+                          className={`rounded-md px-2 py-1 text-xs font-medium ${item.isActive
+                            ? "bg-green-100 text-green-700"
+                            : "bg-slate-100 text-slate-600"
+                            }`}
                         >
                           {item.isActive ? "Active" : "Inactive"}
                         </span>

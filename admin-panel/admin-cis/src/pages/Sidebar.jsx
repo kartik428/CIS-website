@@ -12,6 +12,7 @@ import {
   X,
   Tag,
   User,
+  Wallet,
 } from "lucide-react";
 
 import { NavLink, useNavigate } from "react-router-dom";
@@ -25,9 +26,11 @@ const menuItems = [
   { name: "Brands", path: "/dashboard/brands", icon: Tag },
   { name: "Add products", path: "/dashboard/products", icon: Images },
   { name: "Bookings", path: "/dashboard/bookings", icon: Images },
+  { name: "Finance", path: "/dashboard/finance", icon: Wallet },
   { name: "Enquiries", path: "/dashboard/enquiries", icon: MessageSquare },
   { name: "Users", path: "/dashboard/users", icon: User },
   { name: "Settings", path: "/dashboard/settings", icon: Settings },
+
 ];
 
 const Sidebar = ({ open, onClose }) => {
