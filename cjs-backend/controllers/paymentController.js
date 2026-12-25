@@ -7,13 +7,11 @@ import Transaction from "../models/transactionModel.js";
 const getBookingTotal = (booking) => {
   let productOrPackageAmount = 0;
 
-  // Package booking
-  if (booking.package?.price !== undefined &&
-      booking.package?.price !== null) {
-    productOrPackageAmount = Number(booking.package.price);
-  }
-  // Custom product booking
-  else {
+  if (booking.package?.packageId) {
+    // Package booking
+    productOrPackageAmount = Number(booking.package.price || 0);
+  } else {
+    // Custom product booking
     productOrPackageAmount = Number(
       booking.quotation?.estimatedTotal || 0
     );

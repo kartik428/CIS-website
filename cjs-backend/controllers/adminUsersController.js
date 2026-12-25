@@ -24,6 +24,7 @@ export const getAllAdmins = async (req, res) => {
   try {
     const admins = await Admin.find()
       .select("-password")
+      .populate("role", "name")
       .sort({ createdAt: -1 });
 
     res.status(200).json({

@@ -11,6 +11,7 @@ import {
 
 import protect from "../middleware/authMiddleware.js";
 import cacheMiddleware from "../middleware/cacheMiddleware.js";
+import checkPermission from "../middleware/permissionMiddleware.js";
 
 const router = express.Router();
 
@@ -19,8 +20,25 @@ router.get("/", cacheMiddleware(300, "products"), getProducts);
 router.get("/:id", cacheMiddleware(300, "product"), getProductById);
 
 // Protected admin routes
-router.post("/", protect, createProduct);
-router.put("/:id", protect, updateProduct);
-router.delete("/:id", protect, deleteProduct);
+router.post(
+  "/",
+  protect,
+  checkPermission("products.create"),
+  createProduct
+);
+
+router.put(
+  "/:id",
+  protect,
+  checkPermission("products.update"),
+  updateProduct
+);
+
+router.delete(
+  "/:id",
+  protect,
+  checkPermission("products.delete"),
+  deleteProduct
+);
 
 export default router;

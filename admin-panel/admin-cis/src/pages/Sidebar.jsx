@@ -6,36 +6,123 @@ import {
   Wrench,
   Images,
   MessageSquare,
-  Globe,
   Settings,
   LogOut,
   X,
   Tag,
   User,
   Wallet,
+  Users,
+  ShieldCheck,
 } from "lucide-react";
 
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const menuItems = [
-  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-  { name: "Packages", path: "/dashboard/packages", icon: Package },
-  { name: "Category", path: "/dashboard/categories", icon: Camera },
-  { name: "Sub Categories", path: "/dashboard/subcategories", icon: Wrench },
-  { name: "Brands", path: "/dashboard/brands", icon: Tag },
-  { name: "Add products", path: "/dashboard/products", icon: Images },
-  { name: "Bookings", path: "/dashboard/bookings", icon: Images },
-  { name: "Finance", path: "/dashboard/finance", icon: Wallet },
-  { name: "Enquiries", path: "/dashboard/enquiries", icon: MessageSquare },
-  { name: "Users", path: "/dashboard/users", icon: User },
-  { name: "Settings", path: "/dashboard/settings", icon: Settings },
-
+  {
+    name: "Dashboard",
+    path: "/dashboard",
+    icon: LayoutDashboard,
+    permission: null,
+  },
+  {
+    name: "Packages",
+    path: "/dashboard/packages",
+    icon: Package,
+    permission: "packages.view",
+  },
+  {
+    name: "Category",
+    path: "/dashboard/categories",
+    icon: Camera,
+    permission: "categories.view",
+  },
+  {
+    name: "Sub Categories",
+    path: "/dashboard/subcategories",
+    icon: Wrench,
+    permission: "subcategories.view",
+  },
+  {
+    name: "Brands",
+    path: "/dashboard/brands",
+    icon: Tag,
+    permission: "brands.view",
+  },
+  {
+    name: "Add Products",
+    path: "/dashboard/products",
+    icon: Images,
+    permission: "products.view",
+  },
+  {
+    name: "Bookings",
+    path: "/dashboard/bookings",
+    icon: Package,
+    permission: "bookings.view",
+  },
+  {
+    name: "Finance",
+    path: "/dashboard/finance",
+    icon: Wallet,
+    permission: "finance.view",
+  },
+  {
+    name: "Enquiries",
+    path: "/dashboard/enquiries",
+    icon: MessageSquare,
+    permission: "enquiries.view",
+  },
+  {
+    name: "Users",
+    path: "/dashboard/users",
+    icon: User,
+    permission: "users.view",
+  },
+  {
+    name: "Roles",
+    path: "/dashboard/roles",
+    icon: ShieldCheck,
+    permission: "roles.view",
+  },
+  {
+    name: "Employee Management",
+    path: "/dashboard/employees",
+    icon: Users,
+    superAdminOnly: true,
+  },
+  {
+    name: "Settings",
+    path: "/dashboard/settings",
+    icon: Settings,
+    permission: "settings.view",
+  },
 ];
 
 const Sidebar = ({ open, onClose }) => {
-  const { logout } = useAuth();
+  const { logout, admin } = useAuth();
   const navigate = useNavigate();
+
+  const isSuperAdmin = admin?.isSuperAdmin === true;
+
+  const permissions = admin?.role?.permissions || [];
+
+  const visibleMenuItems = menuItems.filter((item) => {
+    if (item.superAdminOnly) {
+      return isSuperAdmin;
+    }
+
+    if (isSuperAdmin) {
+      return true;
+    }
+
+    if (!item.permission) {
+      return true;
+    }
+
+    return permissions.includes(item.permission);
+  });
 
   const handleLogout = () => {
     logout();
@@ -52,8 +139,8 @@ const Sidebar = ({ open, onClose }) => {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-800 bg-slate-950 text-white transition-transform lg:translate-x-0
-        ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-70 flex-col border-r border-slate-800 bg-slate-950 text-white transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
           <div className="flex items-center gap-3">
@@ -73,7 +160,7 @@ const Sidebar = ({ open, onClose }) => {
             Management
           </p>
 
-          {menuItems.map((item) => {
+          {visibleMenuItems.map((item) => {
             const Icon = item.icon;
 
             return (
@@ -83,10 +170,9 @@ const Sidebar = ({ open, onClose }) => {
                 end={item.path === "/dashboard"}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors ${
-                    isActive
-                      ? "bg-blue-600 text-white"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                  `flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors ${isActive
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
                   }`
                 }
               >

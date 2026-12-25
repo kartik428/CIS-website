@@ -1,42 +1,112 @@
 
-import { createContext, useContext, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+} from "react";
+
 import api from "../lib/api";
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
+  // Restore admin details after page refresh
   const [admin, setAdmin] = useState(() => {
-    const savedAdmin = localStorage.getItem("admin");
-    return savedAdmin ? JSON.parse(savedAdmin) : null;
+    try {
+      const savedAdmin = localStorage.getItem("admin");
+
+      return savedAdmin ? JSON.parse(savedAdmin) : null;
+    } catch (error) {
+      localStorage.removeItem("admin");
+      return null;
+    }
   });
 
+  // Restore JWT token
+  const [token, setToken] = useState(() => {
+    return localStorage.getItem("adminToken") || null;
+  });
+
+  // Login Admin or Employee
   const login = async (email, password) => {
-    const response = await api.post("/admin/login", {
-      email,
-      password,
-    });
+    try {
+      const response = await api.post("/admin/login", {
+        email,
+        password,
+      });
 
-    const { admin, token } = response.data;
+      const {
+        admin: adminData,
+        token: newToken,
+      } = response.data;
 
-    localStorage.setItem("adminToken", token);
-    localStorage.setItem("admin", JSON.stringify(admin));
+      if (!adminData || !newToken) {
+        throw new Error("Invalid login response");
+      }
 
-    setAdmin(admin);
+      // Store authentication data
+      localStorage.setItem("adminToken", newToken);
+      localStorage.setItem(
+        "admin",
+        JSON.stringify(adminData)
+      );
 
-    return admin;
+      // Update context
+      setAdmin(adminData);
+      setToken(newToken);
+
+      return adminData;
+    } catch (error) {
+      throw error;
+    }
   };
 
+  // Logout
   const logout = () => {
     localStorage.removeItem("adminToken");
     localStorage.removeItem("admin");
+
     setAdmin(null);
+    setToken(null);
+  };
+
+  // Super Admin check
+  const isSuperAdmin = admin?.isSuperAdmin === true;
+
+  // Employee permissions
+  const permissions = admin?.role?.permissions || [];
+
+  // Authentication check
+  const isAuthenticated = Boolean(admin && token);
+
+  const value = {
+    admin,
+    token,
+    login,
+    logout,
+    isSuperAdmin,
+    permissions,
+    isAuthenticated,
   };
 
   return (
-    <AuthContext.Provider value={{ admin, login, logout }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
 };
 
-export const useAuth = () => useContext(AuthContext);
+// Custom authentication hook
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error(
+      "useAuth must be used inside AuthProvider"
+    );
+  }
+
+  return context;
+};
+
+export default AuthProvider;

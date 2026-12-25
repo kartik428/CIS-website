@@ -172,7 +172,7 @@ const UsersAndAdmins = () => {
                           {admin.name}
                         </h3>
                         <span className="inline-block mt-1 px-2 py-1 rounded-full text-xs font-medium bg-purple-50 text-purple-700 capitalize">
-                          {admin.role || "Admin"}
+                          {admin.role?.name || "Admin"}
                         </span>
                       </div>
                     </div>

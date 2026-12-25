@@ -17,6 +17,9 @@ import transactionRoutes from "./routes/transactionRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import financeRoutes from "./routes/financeRoutes.js";
 import paymentRouter from "./routes/paymentRoutes.js";
+import roleRoutes from "./routes/roleRoutes.js";
+import adminManagementRoutes from "./routes/adminManagementRoutes.js";
+
 
 // Import rate limiters
 import {
@@ -86,6 +89,9 @@ app.use("/api/admin/transactions", transactionRoutes);
 app.use("/api/admin/expenses", expenseRoutes);
 app.use("/api/admin/finance", financeRoutes);
 app.use("/api/payments", paymentRouter);
+app.use("/api/roles", roleRoutes);
+app.use("/api/admins", adminManagementRoutes);
+
 //server
 const PORT = process.env.PORT || 5000;
 
