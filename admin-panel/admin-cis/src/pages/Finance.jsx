@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import {
   Wallet,
@@ -27,6 +26,7 @@ import {
   Pie,
   Cell,
 } from "recharts";
+
 import api from "@/lib/api";
 
 // -------------------- Helpers --------------------
@@ -50,12 +50,7 @@ const formatMonth = (value) => {
   );
 };
 
-const COLORS = [
-  "#3B82F6",
-  "#16A34A",
-  "#F97316",
-  "#8B5CF6",
-];
+const COLORS = ["#D97706", "#16A34A", "#64748B", "#A1A1AA"];
 
 // -------------------- Main Component --------------------
 
@@ -99,10 +94,9 @@ const Finance = () => {
         params.to = to;
       }
 
-      const response = await api.get(
-        "/admin/finance/overview",
-        { params }
-      );
+      const response = await api.get("/admin/finance/overview", {
+        params,
+      });
 
       setOverview(response.data.overview);
     } catch (err) {
@@ -115,7 +109,6 @@ const Finance = () => {
     }
   }, [period, from, to]);
 
-  // Automatically fetch overview when a preset changes.
   useEffect(() => {
     if (period !== "custom") {
       fetchOverview();
@@ -129,16 +122,13 @@ const Finance = () => {
       setAnalyticsLoading(true);
       setAnalyticsError("");
 
-      const [monthlyResult, paymentResult] =
-        await Promise.allSettled([
-          api.get("/admin/finance/monthly-analytics"),
-          api.get("/admin/finance/payment-methods"),
-        ]);
+      const [monthlyResult, paymentResult] = await Promise.allSettled([
+        api.get("/admin/finance/monthly-analytics"),
+        api.get("/admin/finance/payment-methods"),
+      ]);
 
       if (monthlyResult.status === "fulfilled") {
-        setMonthlyData(
-          monthlyResult.value.data.analytics || []
-        );
+        setMonthlyData(monthlyResult.value.data.analytics || []);
       } else {
         setMonthlyData([]);
         setAnalyticsError(
@@ -148,9 +138,7 @@ const Finance = () => {
       }
 
       if (paymentResult.status === "fulfilled") {
-        setPaymentData(
-          paymentResult.value.data.paymentMethods || []
-        );
+        setPaymentData(paymentResult.value.data.paymentMethods || []);
       } else {
         setPaymentData([]);
         setAnalyticsError((previous) =>
@@ -182,140 +170,134 @@ const Finance = () => {
       title: "Total Collections",
       value: overview?.totalCollections,
       icon: Wallet,
-      color: "text-blue-600",
-      bg: "bg-blue-50",
-      border: "border-l-blue-500",
+      color: "text-emerald-700",
+      bg: "bg-emerald-50",
+      description: "Payments received",
     },
     {
       title: "Pending Payments",
       value: overview?.pendingPayments,
       icon: Clock,
-      color: "text-orange-600",
-      bg: "bg-orange-50",
-      border: "border-l-orange-500",
+      color: "text-amber-700",
+      bg: "bg-amber-50",
+      description: "Outstanding balances",
     },
     {
       title: "Installation Revenue",
       value: overview?.installationRevenue,
       icon: TrendingUp,
-      color: "text-green-600",
+      color: "text-green-700",
       bg: "bg-green-50",
-      border: "border-l-green-500",
+      description: "Installation earnings",
     },
     {
       title: "Installation Profit",
       value: overview?.installationProfit,
       icon: BriefcaseBusiness,
-      color: "text-purple-600",
-      bg: "bg-purple-50",
-      border: "border-l-purple-500",
+      color: "text-violet-700",
+      bg: "bg-violet-50",
+      description: "Installation profit",
     },
     {
       title: "Installation Expenses",
       value: overview?.installationExpenses,
       icon: TrendingDown,
-      color: "text-red-600",
+      color: "text-red-700",
       bg: "bg-red-50",
-      border: "border-l-red-500",
+      description: "Installation costs",
     },
     {
       title: "Business Expenses",
       value: overview?.businessExpenses,
       icon: CreditCard,
-      color: "text-indigo-600",
-      bg: "bg-indigo-50",
-      border: "border-l-indigo-500",
+      color: "text-slate-700",
+      bg: "bg-slate-100",
+      description: "Other business costs",
     },
   ];
 
   // -------------------- Payment Labels --------------------
 
-  const getPaymentLabel = (method) => {
-    return method
+  const getPaymentLabel = (method) =>
+    method
       ?.replaceAll("_", " ")
       ?.replace(/\b\w/g, (char) => char.toUpperCase());
-  };
 
   // -------------------- UI --------------------
 
   return (
-    <div className="min-h-screen space-y-6 bg-gray-50 p-4 md:p-6">
-
+    <div className="min-h-screen space-y-6 bg-[#f8f8f7] p-4 md:p-7">
       {/* Header */}
 
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="rounded-lg bg-blue-100 p-2">
+          <div className="mb-1 flex items-center gap-2 text-xs text-slate-400">
+            <span>Dashboard</span>
+            <span>/</span>
+            <span className="font-medium text-slate-600">Finance</span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-amber-50 p-2.5">
               <ChartNoAxesCombined
                 size={23}
-                className="text-blue-600"
+                className="text-amber-700"
               />
             </div>
 
-            <h1 className="text-2xl font-bold text-gray-900">
-              Finance Dashboard
-            </h1>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                Finance Dashboard
+              </h1>
+              <p className="mt-0.5 text-sm text-slate-500">
+                Monitor collections, payments, expenses and profitability.
+              </p>
+            </div>
           </div>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Monitor collections, payments, expenses and
-            installation profitability.
-          </p>
         </div>
 
         <button
           onClick={handleRefresh}
           disabled={overviewLoading || analyticsLoading}
-          className="flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-100 disabled:opacity-50"
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
-            size={17}
+            size={16}
             className={
-              overviewLoading || analyticsLoading
-                ? "animate-spin"
-                : ""
+              overviewLoading || analyticsLoading ? "animate-spin" : ""
             }
           />
-          Refresh
+          Refresh Data
         </button>
       </div>
 
       {/* Date Filter */}
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
           <div>
-            <div className="mb-2 flex items-center gap-2">
-              <CalendarDays
-                size={18}
-                className="text-blue-600"
-              />
-
-              <h2 className="font-semibold text-gray-800">
+            <div className="mb-1 flex items-center gap-2">
+              <CalendarDays size={18} className="text-amber-700" />
+              <h2 className="font-semibold text-slate-900">
                 Financial Period
               </h2>
             </div>
 
-            <p className="text-sm text-gray-500">
-              Select a period to filter your financial overview.
+            <p className="text-sm text-slate-500">
+              Choose a date range to view your financial overview.
             </p>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-
             <div className="w-full sm:w-48">
-              <label className="mb-1 block text-xs font-medium text-gray-500">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Select Period
               </label>
 
               <select
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
               >
                 <option value="this_month">This Month</option>
                 <option value="last_month">Last Month</option>
@@ -328,7 +310,7 @@ const Finance = () => {
             {period === "custom" && (
               <>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-gray-500">
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                     From Date
                   </label>
 
@@ -336,12 +318,12 @@ const Finance = () => {
                     type="date"
                     value={from}
                     onChange={(e) => setFrom(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-gray-500">
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                     To Date
                   </label>
 
@@ -350,20 +332,19 @@ const Finance = () => {
                     value={to}
                     min={from || undefined}
                     onChange={(e) => setTo(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
                   />
                 </div>
 
                 <button
                   onClick={fetchOverview}
                   disabled={!from || !to || overviewLoading}
-                  className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Apply Filter
+                  {overviewLoading ? "Applying..." : "Apply Filter"}
                 </button>
               </>
             )}
-
           </div>
         </div>
       </div>
@@ -371,124 +352,122 @@ const Finance = () => {
       {/* Overview Error */}
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-          {error}
+        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <span className="font-semibold">Error:</span>
+          <span>{error}</span>
         </div>
       )}
 
       {/* Overview Cards */}
 
       {overviewLoading && !overview ? (
-        <div className="rounded-xl border bg-white p-12 text-center text-gray-500">
+        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
           Loading financial overview...
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-
           {cards.map((card) => {
             const Icon = card.icon;
 
             return (
               <div
                 key={card.title}
-                className={`rounded-xl border border-gray-200 border-l-4 ${card.border} bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md`}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-slate-500">
+                      {card.title}
+                    </p>
 
-                  <p className="text-sm font-medium text-gray-500">
-                    {card.title}
-                  </p>
+                    <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
+                      {formatCurrency(card.value)}
+                    </h2>
+                  </div>
 
-                  <div className={`rounded-lg p-2.5 ${card.bg}`}>
-                    <Icon
-                      size={21}
-                      className={card.color}
-                    />
+                  <div className={`rounded-xl p-3 ${card.bg}`}>
+                    <Icon size={21} className={card.color} />
                   </div>
                 </div>
 
-                <h2 className="mt-5 text-2xl font-bold tracking-tight text-gray-900">
-                  {formatCurrency(card.value)}
-                </h2>
-
-                <p className="mt-2 text-xs text-gray-400">
-                  {period === "all_time"
-                    ? "All-time figure"
-                    : period === "custom"
-                      ? "Selected date range"
-                      : "Selected financial period"}
-                </p>
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  <p className="text-xs text-slate-400">
+                    {card.description}
+                  </p>
+                </div>
               </div>
             );
           })}
-
         </div>
       )}
 
       {/* Financial Summary */}
 
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-5 flex items-center justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="rounded-lg bg-amber-50 p-2">
+                <IndianRupee size={18} className="text-amber-700" />
+              </div>
 
-        <div className="mb-5 flex items-center gap-2">
-          <IndianRupee
-            size={20}
-            className="text-blue-600"
-          />
+              <h2 className="text-lg font-bold text-slate-900">
+                Financial Summary
+              </h2>
+            </div>
 
-          <h2 className="text-lg font-semibold text-gray-900">
-            Financial Summary
-          </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Overview of payable amounts, collections and expenses.
+            </p>
+          </div>
         </div>
 
-        <div className="space-y-4">
-
-          <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-            <span className="text-sm text-gray-500">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-xl bg-slate-50 p-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
               Total Payable
-            </span>
-
-            <span className="font-semibold text-gray-900">
+            </p>
+            <p className="mt-2 text-xl font-bold text-slate-900">
               {formatCurrency(overview?.totalPayable)}
-            </span>
+            </p>
           </div>
 
-          <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-            <span className="text-sm text-gray-500">
+          <div className="rounded-xl bg-emerald-50/70 p-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-emerald-700">
               Total Collections
-            </span>
-
-            <span className="font-semibold text-green-600">
+            </p>
+            <p className="mt-2 text-xl font-bold text-emerald-700">
               {formatCurrency(overview?.totalCollections)}
-            </span>
+            </p>
           </div>
 
-          <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-            <span className="text-sm text-gray-500">
+          <div className="rounded-xl bg-red-50/70 p-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-red-700">
               Total Expenses
-            </span>
-
-            <span className="font-semibold text-red-600">
+            </p>
+            <p className="mt-2 text-xl font-bold text-red-700">
               {formatCurrency(overview?.totalExpenses)}
-            </span>
+            </p>
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700">
-              Outstanding Payments (All Time)
-            </span>
-
-            <span className="text-lg font-bold text-orange-600">
+          <div className="rounded-xl bg-amber-50/70 p-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-amber-700">
+              Outstanding Payments
+            </p>
+            <p className="mt-2 text-xl font-bold text-amber-700">
               {formatCurrency(overview?.pendingPayments)}
-            </span>
+            </p>
+            <p className="mt-1 text-xs text-amber-600">
+              All-time outstanding balance
+            </p>
           </div>
-
         </div>
       </div>
 
       {/* Analytics Error */}
 
       {analyticsError && (
-        <div className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-sm text-orange-700">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           {analyticsError}
         </div>
       )}
@@ -496,32 +475,35 @@ const Finance = () => {
       {/* Charts Grid */}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-
         {/* Monthly Financial Analytics */}
 
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm xl:col-span-2">
-
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2">
           <div className="mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Revenue & Expenses
-            </h2>
+            <div className="flex items-center gap-2">
+              <div className="rounded-lg bg-amber-50 p-2">
+                <TrendingUp size={18} className="text-amber-700" />
+              </div>
 
-            <p className="mt-1 text-sm text-gray-500">
+              <h2 className="text-lg font-bold text-slate-900">
+                Revenue & Expenses
+              </h2>
+            </div>
+
+            <p className="mt-2 text-sm text-slate-500">
               Monthly financial performance over the last 12 months.
             </p>
           </div>
 
           {analyticsLoading ? (
-            <div className="flex h-[350px] items-center justify-center text-sm text-gray-500">
+            <div className="flex h-[350px] items-center justify-center text-sm text-slate-400">
               Loading monthly analytics...
             </div>
           ) : monthlyData.length === 0 ? (
-            <div className="flex h-[350px] items-center justify-center text-sm text-gray-400">
+            <div className="flex h-[350px] items-center justify-center text-sm text-slate-400">
               No monthly analytics available.
             </div>
           ) : (
             <div className="h-[350px] w-full">
-
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart
                   data={monthlyData}
@@ -535,13 +517,13 @@ const Finance = () => {
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
-                    stroke="#E5E7EB"
+                    stroke="#E2E8F0"
                   />
 
                   <XAxis
                     dataKey="month"
                     tickFormatter={formatMonth}
-                    tick={{ fontSize: 12, fill: "#6B7280" }}
+                    tick={{ fontSize: 12, fill: "#64748B" }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -552,7 +534,7 @@ const Finance = () => {
                         ? `₹${(value / 1000).toFixed(0)}k`
                         : `₹${value}`
                     }
-                    tick={{ fontSize: 11, fill: "#6B7280" }}
+                    tick={{ fontSize: 11, fill: "#64748B" }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -561,8 +543,9 @@ const Finance = () => {
                     formatter={(value) => formatCurrency(value)}
                     labelFormatter={(label) => formatMonth(label)}
                     contentStyle={{
-                      borderRadius: "10px",
-                      border: "1px solid #E5E7EB",
+                      borderRadius: "12px",
+                      border: "1px solid #E2E8F0",
+                      boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
                     }}
                   />
 
@@ -571,7 +554,7 @@ const Finance = () => {
                   <Bar
                     dataKey="collections"
                     name="Collections"
-                    fill="#3B82F6"
+                    fill="#D97706"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={35}
                   />
@@ -587,7 +570,7 @@ const Finance = () => {
                   <Bar
                     dataKey="installationExpenses"
                     name="Installation Expenses"
-                    fill="#F97316"
+                    fill="#EA580C"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={35}
                   />
@@ -595,7 +578,7 @@ const Finance = () => {
                   <Bar
                     dataKey="businessExpenses"
                     name="Business Expenses"
-                    fill="#8B5CF6"
+                    fill="#64748B"
                     radius={[4, 4, 0, 0]}
                     maxBarSize={35}
                   />
@@ -606,43 +589,45 @@ const Finance = () => {
                     name="Installation Profit"
                     stroke="#0F766E"
                     strokeWidth={3}
-                    dot={{ r: 3 }}
+                    dot={{ r: 3, fill: "#0F766E" }}
                     activeDot={{ r: 6 }}
                   />
-
                 </ComposedChart>
               </ResponsiveContainer>
-
             </div>
           )}
         </div>
 
         {/* Payment Method Breakdown */}
 
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-5">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Payment Methods
-            </h2>
+            <div className="flex items-center gap-2">
+              <div className="rounded-lg bg-amber-50 p-2">
+                <CreditCard size={18} className="text-amber-700" />
+              </div>
 
-            <p className="mt-1 text-sm text-gray-500">
+              <h2 className="text-lg font-bold text-slate-900">
+                Payment Methods
+              </h2>
+            </div>
+
+            <p className="mt-2 text-sm text-slate-500">
               All-time collection distribution.
             </p>
           </div>
 
           {analyticsLoading ? (
-            <div className="flex h-[280px] items-center justify-center text-sm text-gray-500">
+            <div className="flex h-[280px] items-center justify-center text-sm text-slate-400">
               Loading payment data...
             </div>
           ) : paymentData.length === 0 ? (
-            <div className="flex h-[280px] items-center justify-center text-sm text-gray-400">
+            <div className="flex h-[280px] items-center justify-center text-sm text-slate-400">
               No payment data available.
             </div>
           ) : (
             <>
               <div className="h-[250px] w-full">
-
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -665,65 +650,61 @@ const Finance = () => {
 
                     <Tooltip
                       formatter={(value) => formatCurrency(value)}
+                      contentStyle={{
+                        borderRadius: "12px",
+                        border: "1px solid #E2E8F0",
+                      }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
-
               </div>
 
               <div className="mt-3 space-y-4">
-
                 {paymentData.map((item, index) => (
                   <div
                     key={item.method}
                     className="flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-2">
-
                       <span
                         className="h-3 w-3 rounded-full"
                         style={{
-                          backgroundColor:
-                            COLORS[index % COLORS.length],
+                          backgroundColor: COLORS[index % COLORS.length],
                         }}
                       />
 
-                      <span className="text-sm capitalize text-gray-600">
+                      <span className="text-sm font-medium text-slate-600">
                         {getPaymentLabel(item.method)}
                       </span>
-
                     </div>
 
                     <div className="text-right">
-                      <p className="text-sm font-semibold text-gray-900">
+                      <p className="text-sm font-semibold text-slate-900">
                         {formatCurrency(item.totalAmount)}
                       </p>
 
-                      <p className="text-xs text-gray-400">
+                      <p className="text-xs text-slate-400">
                         {item.percentage}%
                       </p>
                     </div>
                   </div>
                 ))}
-
               </div>
             </>
           )}
-
         </div>
       </div>
 
       {/* Footer Information */}
 
-      <div className="rounded-lg border border-blue-100 bg-blue-50 p-4">
-        <p className="text-xs leading-5 text-blue-700">
-          <strong>Reporting note:</strong> Collections are grouped by
-          payment date. Expenses are grouped by expense date.
-          Installation revenue currently uses booking creation date.
-          Pending payments represent all-time outstanding balances.
+      <div className="rounded-2xl border border-slate-200 bg-slate-100/70 p-4">
+        <p className="text-xs leading-6 text-slate-600">
+          <strong className="text-slate-800">Reporting note:</strong>{" "}
+          Collections are grouped by payment date. Expenses are grouped by
+          expense date. Installation revenue currently uses booking creation
+          date. Pending payments represent all-time outstanding balances.
         </p>
       </div>
-
     </div>
   );
 };

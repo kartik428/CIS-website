@@ -29,6 +29,7 @@ import UsersAndAdmins from "./pages/UsersAndAdmins";
 import Finance from "./pages/Finance";
 import Employees from "./pages/Employees";
 import Roles from "./pages/Roles";
+import PaymentHistory from "./pages/PaymentHistory";
 
 // Super Admin only route
 const SuperAdminRoute = () => {
@@ -89,6 +90,7 @@ const App = () => {
               {/* Finance */}
               <Route element={<PermissionRoute permission="finance.view" />}>
                 <Route path="finance" element={<Finance />} />
+                <Route path="finance/payments" element={<PaymentHistory />} />
               </Route>
 
               {/* Users */}

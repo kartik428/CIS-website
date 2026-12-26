@@ -4,9 +4,11 @@ import redisClient from "../config/redis.js";
 const cacheMiddleware = (ttl = 300, keyPrefix = "cache") => {
   return async (req, res, next) => {
     // Cache only GET requests
-    if (req.method !== "GET") {
-      return next();
-    }
+    // if (req.method !== "GET") {
+    //   return next();
+    // }
+    // -----------------change this later to stop bypass
+    return next();
 
     // Skip caching if Redis is unavailable
     if (!redisClient.isReady) {

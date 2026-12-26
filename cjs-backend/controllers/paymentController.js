@@ -15,7 +15,7 @@ const getBookingTotal = (booking) => {
     productOrPackageAmount = Number(
       booking.quotation?.estimatedTotal || 0
     );
-  }
+  } 
 
   const installationCharges = Number(
     booking.installation?.charges || 0

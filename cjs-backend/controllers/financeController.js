@@ -2,7 +2,7 @@ import Booking from "../models/bookingModel.js";
 import Transaction from "../models/transactionModel.js";
 import Expense from "../models/expenseModel.js";
 
-const getDateRange = (period, from, to) => {
+export const getDateRange = (period, from, to) => {
   const IST_OFFSET = 330 * 60 * 1000;
 
   const now = new Date(Date.now() + IST_OFFSET);

@@ -17,7 +17,6 @@ import { motion } from "framer-motion";
 import { getCartItems, getCartKey, clearCart } from "../utils/cart";
 
 const API_URL = import.meta.env.VITE_API_URL;
-
 const INSTALLATION_RATE = 350;
 
 const loadRazorpayScript = () =>
@@ -30,30 +29,23 @@ const loadRazorpayScript = () =>
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
     script.async = true;
-
     script.onload = () => resolve(true);
     script.onerror = () => resolve(false);
-
     document.body.appendChild(script);
   });
 
 const BookingFormRequest = () => {
   const location = useLocation();
   const navigate = useNavigate();
-
   const selectedPackage = location.state?.selectedPackage;
 
   const [quotationItems, setQuotationItems] = useState(() => {
     const routeItems = location.state?.quotation?.items;
 
-    if (routeItems?.length) {
-      return routeItems;
-    }
+    if (routeItems?.length) return routeItems;
 
     try {
-      return JSON.parse(
-        localStorage.getItem("quotationItems") || "[]"
-      );
+      return JSON.parse(localStorage.getItem("quotationItems") || "[]");
     } catch {
       return [];
     }
@@ -82,38 +74,27 @@ const BookingFormRequest = () => {
   const [loading, setLoading] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
-
   const [submitted, setSubmitted] = useState(false);
   const [bookingId, setBookingId] = useState("");
   const [pendingBookingId, setPendingBookingId] = useState("");
-
   const [error, setError] = useState("");
   const [authError, setAuthError] = useState("");
-
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState("login");
-
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
-
   const [paymentSummary, setPaymentSummary] = useState(null);
 
-  // Keep quotation items updated if the cart changes.
   useEffect(() => {
     const updateCart = () => {
       if (location.state?.quotation?.items?.length) return;
-
       setQuotationItems(getCartItems() || []);
     };
 
     window.addEventListener("cartUpdated", updateCart);
-
-    return () => {
-      window.removeEventListener("cartUpdated", updateCart);
-    };
+    return () => window.removeEventListener("cartUpdated", updateCart);
   }, [location.state]);
 
-  // Redirect after verified payment.
   useEffect(() => {
     if (!submitted) return;
 
@@ -135,7 +116,6 @@ const BookingFormRequest = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-
     setError("");
     setAuthError("");
 
@@ -154,7 +134,6 @@ const BookingFormRequest = () => {
     }
   };
 
-  // Create a booking and then start payment.
   const submitBookingAfterAuth = async (token) => {
     setLoading(true);
     setError("");
@@ -171,7 +150,6 @@ const BookingFormRequest = () => {
         pincode: formData.pincode.trim(),
         preferredDate: formData.preferredDate,
         preferredSlot: formData.preferredSlot,
-
         packageId: selectedPackage?._id || null,
 
         quotation: {
@@ -215,17 +193,12 @@ const BookingFormRequest = () => {
 
       setBookingId(savedBooking.bookingId || "");
       setPendingBookingId(savedBooking._id);
-
       setPaymentSummary(response.data.paymentSummary || null);
       setShowAuthModal(false);
 
-      // Start payment for the newly created booking.
       await startPayment(savedBooking._id, token);
     } catch (err) {
-      console.error(
-        "Booking creation error:",
-        err.response?.data || err
-      );
+      console.error("Booking creation error:", err.response?.data || err);
 
       setAuthError(
         err.response?.data?.message ||
@@ -237,7 +210,6 @@ const BookingFormRequest = () => {
     }
   };
 
-  // Create Razorpay order and open checkout.
   const startPayment = async (id, token) => {
     if (!id || !token) {
       setError("Booking or login information is missing.");
@@ -251,9 +223,7 @@ const BookingFormRequest = () => {
       const scriptLoaded = await loadRazorpayScript();
 
       if (!scriptLoaded) {
-        throw new Error(
-          "Unable to load Razorpay checkout. Please try again."
-        );
+        throw new Error("Unable to load Razorpay checkout. Please try again.");
       }
 
       const orderResponse = await axios.post(
@@ -291,7 +261,7 @@ const BookingFormRequest = () => {
         },
 
         theme: {
-          color: "#2563eb",
+          color: "#d97706",
         },
 
         handler: async (paymentResponse) => {
@@ -303,12 +273,9 @@ const BookingFormRequest = () => {
               `${API_URL}/payments/verify`,
               {
                 bookingId: id,
-                razorpay_order_id:
-                  paymentResponse.razorpay_order_id,
-                razorpay_payment_id:
-                  paymentResponse.razorpay_payment_id,
-                razorpay_signature:
-                  paymentResponse.razorpay_signature,
+                razorpay_order_id: paymentResponse.razorpay_order_id,
+                razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                razorpay_signature: paymentResponse.razorpay_signature,
               },
               {
                 headers: {
@@ -319,24 +286,18 @@ const BookingFormRequest = () => {
 
             if (!verifyResponse.data.success) {
               throw new Error(
-                verifyResponse.data.message ||
-                  "Payment verification failed."
+                verifyResponse.data.message || "Payment verification failed."
               );
             }
 
-            setBookingId(
-              verifyResponse.data.bookingId || bookingId
-            );
-
+            setBookingId(verifyResponse.data.bookingId || bookingId);
             setPendingBookingId("");
             setShowAuthModal(false);
 
-            // Clear cart only after backend verification succeeds.
             const cartKey =
               location.state?.quotation?.cartKey || getCartKey();
 
             clearCart(cartKey);
-
             setSubmitted(true);
           } catch (err) {
             console.error(
@@ -367,10 +328,8 @@ const BookingFormRequest = () => {
 
       razorpay.on("payment.failed", (response) => {
         setPaymentLoading(false);
-
         setError(
-          response.error?.description ||
-            "Payment failed. Please try again."
+          response.error?.description || "Payment failed. Please try again."
         );
       });
 
@@ -389,10 +348,8 @@ const BookingFormRequest = () => {
     }
   };
 
-  // Login or signup before booking.
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
-
     setAuthLoading(true);
     setAuthError("");
 
@@ -417,17 +374,14 @@ const BookingFormRequest = () => {
 
       const response = await axios.post(endpoint, payload);
 
-      const token =
-        response.data.token || response.data.accessToken;
+      const token = response.data.token || response.data.accessToken;
 
       if (!token) {
         throw new Error("Authentication token was not received.");
       }
 
       localStorage.setItem("userToken", token);
-
       window.dispatchEvent(new Event("userLogin"));
-
       setShowAuthModal(false);
 
       await submitBookingAfterAuth(token);
@@ -462,43 +416,60 @@ const BookingFormRequest = () => {
 
   const cameraCount = selectedPackage
     ? Number(selectedPackage.cameras || 0)
-    : 0;
+    : quotationItems.reduce((count, item) => {
+        const category =
+          typeof item.category === "string"
+            ? item.category
+            : item.category?.slug || item.category?.title || "";
 
-  const estimatedInstallation = selectedPackage
-    ? cameraCount * INSTALLATION_RATE
-    : 0;
+        const isCamera = ["camera", "cameras"].includes(
+          category.toLowerCase()
+        );
 
-  const estimatedPayable =
-    packageAmount + estimatedInstallation;
+        return count + (isCamera ? Number(item.quantity || 0) : 0);
+      }, 0);
+
+  const estimatedInstallation = cameraCount * INSTALLATION_RATE;
+  const estimatedPayable = packageAmount + estimatedInstallation;
+
+  const inputClass =
+    "w-full rounded-xl border border-[#e7e2d8] bg-[#fffefa] px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-amber-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10";
+
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-slate-700";
 
   // SUCCESS SCREEN
   if (submitted) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-16">
-        <div className="mx-auto max-w-xl rounded-3xl bg-white p-8 text-center shadow-lg sm:p-12">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-            <CheckCircle
-              size={42}
-              className="text-green-600"
-            />
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f8f7f3] px-4 py-12">
+        <div className="absolute -left-20 top-10 h-80 w-80 rounded-full bg-amber-200/30 blur-[100px]" />
+        <div className="absolute -bottom-20 right-0 h-80 w-80 rounded-full bg-orange-200/30 blur-[100px]" />
+
+        <div className="relative w-full max-w-xl overflow-hidden rounded-[2rem] border border-white bg-white/90 p-8 text-center shadow-2xl shadow-slate-900/5 backdrop-blur-xl sm:p-12">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.7rem] bg-emerald-50 text-emerald-600">
+            <CheckCircle size={42} />
           </div>
 
-          <h1 className="mt-6 text-2xl font-bold text-slate-900 sm:text-3xl">
+          <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <ShieldCheck size={14} />
+            Payment Verified
+          </div>
+
+          <h1 className="mt-4 text-2xl font-black text-slate-950 sm:text-3xl">
             Payment Successful!
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-slate-500">
-            Your payment has been verified successfully.
-            Thank you for choosing SecureCam. Our team will
-            contact you regarding your installation.
+            Your payment has been verified successfully. Thank you for choosing
+            SecureCam. Our team will contact you regarding your installation.
           </p>
 
           {bookingId && (
-            <div className="mt-6 rounded-xl bg-slate-50 p-4">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <div className="mt-6 rounded-2xl border border-slate-100 bg-[#f8f7f3] p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Your Booking ID
               </p>
-              <p className="mt-1 text-lg font-bold text-slate-900">
+              <p className="mt-2 text-xl font-black text-slate-900">
                 {bookingId}
               </p>
             </div>
@@ -510,7 +481,7 @@ const BookingFormRequest = () => {
 
           <Link
             to="/my-bookings"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/15 transition hover:-translate-y-0.5 hover:from-amber-300 hover:to-orange-300"
           >
             View My Bookings
             <ArrowRight size={18} />
@@ -521,48 +492,71 @@ const BookingFormRequest = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-10 sm:py-14">
-      <div className="mx-auto max-w-6xl">
+    <div className="relative min-h-screen overflow-hidden bg-[#f8f7f3] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      {/* Ambient background */}
+      <div className="pointer-events-none absolute -left-40 top-10 h-[420px] w-[420px] rounded-full bg-amber-200/25 blur-[110px]" />
+      <div className="pointer-events-none absolute -right-40 top-[30%] h-[450px] w-[450px] rounded-full bg-orange-200/20 blur-[120px]" />
+      <div className="pointer-events-none absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-yellow-100/40 blur-[100px]" />
+
+      <div className="relative mx-auto max-w-6xl">
         <Link
           to="/"
-          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-blue-600"
+          className="group mb-8 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-amber-700"
         >
-          <ArrowLeft size={18} />
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition group-hover:border-amber-200 group-hover:bg-amber-50">
+            <ArrowLeft size={17} />
+          </span>
           Back to Home
         </Link>
 
-        <div className="grid gap-8 lg:grid-cols-3">
+        <div className="grid items-start gap-6 lg:grid-cols-3">
           {/* BOOKING FORM */}
-          <div className="lg:col-span-2">
-            <div className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
-              <div className="mb-8">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
-                  <ShieldCheck size={25} />
+          <div className="min-w-0 lg:col-span-2">
+            <div className="overflow-hidden rounded-[1.8rem] border border-white bg-white/90 shadow-[0_12px_40px_rgba(15,23,42,0.05)] backdrop-blur-xl">
+              <div className="relative overflow-hidden bg-[#191d1e] px-6 py-7 text-white sm:px-8 sm:py-8">
+                <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-amber-500/20 blur-[75px]" />
+                <div className="absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-orange-500/10 blur-[70px]" />
+
+                <div className="relative">
+                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-400">
+                    <ShieldCheck size={25} />
+                  </div>
+
+                  <div className="text-xs font-bold uppercase tracking-[0.18em] text-amber-400">
+                    SecureCam Installation
+                  </div>
+
+                  <h1 className="mt-2 text-2xl font-black sm:text-3xl">
+                    Book Your CCTV Installation
+                  </h1>
+
+                  <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
+                    Enter your details and choose your preferred installation
+                    date. Complete your payment securely to confirm your booking.
+                  </p>
                 </div>
-
-                <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
-                  Book Your CCTV Installation
-                </h1>
-
-                <p className="mt-2 text-sm leading-6 text-slate-500">
-                  Enter your details and choose your preferred
-                  installation date. Complete your payment securely
-                  to confirm your booking.
-                </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-7 p-5 sm:p-8">
                 {/* CUSTOMER DETAILS */}
-                <div>
-                  <h2 className="mb-4 text-lg font-bold text-slate-900">
-                    Customer Details
-                  </h2>
+                <section>
+                  <div className="mb-4 flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                      <User size={18} />
+                    </span>
+                    <div>
+                      <h2 className="font-extrabold text-slate-900">
+                        Customer Details
+                      </h2>
+                      <p className="text-xs text-slate-400">
+                        Your contact information
+                      </p>
+                    </div>
+                  </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-2 block text-sm font-medium text-slate-700">
-                        Full Name *
-                      </label>
+                      <label className={labelClass}>Full Name *</label>
                       <input
                         type="text"
                         name="name"
@@ -570,14 +564,12 @@ const BookingFormRequest = () => {
                         onChange={handleInputChange}
                         required
                         placeholder="Enter your full name"
-                        className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className={inputClass}
                       />
                     </div>
 
                     <div>
-                      <label className="mb-2 block text-sm font-medium text-slate-700">
-                        Phone Number *
-                      </label>
+                      <label className={labelClass}>Phone Number *</label>
                       <input
                         type="tel"
                         name="phone"
@@ -587,14 +579,12 @@ const BookingFormRequest = () => {
                         pattern="[0-9]{10}"
                         maxLength={10}
                         placeholder="10-digit mobile number"
-                        className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className={inputClass}
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="mb-2 block text-sm font-medium text-slate-700">
-                        Email Address *
-                      </label>
+                      <label className={labelClass}>Email Address *</label>
                       <input
                         type="email"
                         name="email"
@@ -602,25 +592,28 @@ const BookingFormRequest = () => {
                         onChange={handleInputChange}
                         required
                         placeholder="Enter your email address"
-                        className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className={inputClass}
                       />
                     </div>
                   </div>
-                </div>
+                </section>
 
                 <div className="border-t border-slate-100" />
 
                 {/* SERVICE ADDRESS */}
-                <div>
-                  <h2 className="mb-4 text-lg font-bold text-slate-900">
-                    Installation Address
-                  </h2>
+                <section>
+                  <div className="mb-4">
+                    <h2 className="font-extrabold text-slate-900">
+                      Installation Address
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Where should we install your CCTV system?
+                    </p>
+                  </div>
 
                   <div className="space-y-4">
                     <div>
-                      <label className="mb-2 block text-sm font-medium text-slate-700">
-                        Complete Address *
-                      </label>
+                      <label className={labelClass}>Complete Address *</label>
                       <textarea
                         name="address"
                         value={formData.address}
@@ -628,15 +621,13 @@ const BookingFormRequest = () => {
                         required
                         rows={3}
                         placeholder="House number, street, landmark..."
-                        className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className={`${inputClass} resize-none`}
                       />
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
-                          City *
-                        </label>
+                        <label className={labelClass}>City *</label>
                         <input
                           type="text"
                           name="city"
@@ -644,14 +635,12 @@ const BookingFormRequest = () => {
                           onChange={handleInputChange}
                           required
                           placeholder="City"
-                          className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                          className={inputClass}
                         />
                       </div>
 
                       <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
-                          State *
-                        </label>
+                        <label className={labelClass}>State *</label>
                         <input
                           type="text"
                           name="state"
@@ -659,14 +648,12 @@ const BookingFormRequest = () => {
                           onChange={handleInputChange}
                           required
                           placeholder="State"
-                          className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                          className={inputClass}
                         />
                       </div>
 
                       <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
-                          Pincode *
-                        </label>
+                        <label className={labelClass}>Pincode *</label>
                         <input
                           type="text"
                           name="pincode"
@@ -676,12 +663,12 @@ const BookingFormRequest = () => {
                           pattern="[0-9]{6}"
                           maxLength={6}
                           placeholder="6-digit pincode"
-                          className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                          className={inputClass}
                         />
                       </div>
 
                       <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
+                        <label className={labelClass}>
                           Installation Type *
                         </label>
                         <select
@@ -689,7 +676,7 @@ const BookingFormRequest = () => {
                           value={formData.installationType}
                           onChange={handleInputChange}
                           required
-                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                          className={inputClass}
                         >
                           <option value="Home">Home</option>
                           <option value="Shop">Shop</option>
@@ -700,21 +687,24 @@ const BookingFormRequest = () => {
                       </div>
                     </div>
                   </div>
-                </div>
+                </section>
 
                 <div className="border-t border-slate-100" />
 
                 {/* DATE AND TIME */}
-                <div>
-                  <h2 className="mb-4 text-lg font-bold text-slate-900">
-                    Preferred Installation Schedule
-                  </h2>
+                <section>
+                  <div className="mb-4">
+                    <h2 className="font-extrabold text-slate-900">
+                      Preferred Installation Schedule
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Choose a convenient date and time slot
+                    </p>
+                  </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-2 block text-sm font-medium text-slate-700">
-                        Preferred Date *
-                      </label>
+                      <label className={labelClass}>Preferred Date *</label>
                       <input
                         type="date"
                         name="preferredDate"
@@ -722,12 +712,12 @@ const BookingFormRequest = () => {
                         onChange={handleInputChange}
                         min={new Date().toISOString().split("T")[0]}
                         required
-                        className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className={inputClass}
                       />
                     </div>
 
                     <div>
-                      <label className="mb-2 block text-sm font-medium text-slate-700">
+                      <label className={labelClass}>
                         Preferred Time Slot *
                       </label>
                       <select
@@ -735,7 +725,7 @@ const BookingFormRequest = () => {
                         value={formData.preferredSlot}
                         onChange={handleInputChange}
                         required
-                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className={inputClass}
                       >
                         <option value="">Select time slot</option>
                         <option value="Morning (9 AM - 12 PM)">
@@ -750,13 +740,13 @@ const BookingFormRequest = () => {
                       </select>
                     </div>
                   </div>
-                </div>
+                </section>
 
                 <div className="border-t border-slate-100" />
 
                 {/* ADDITIONAL MESSAGE */}
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
+                <section>
+                  <label className={labelClass}>
                     Additional Requirements
                   </label>
                   <textarea
@@ -765,58 +755,54 @@ const BookingFormRequest = () => {
                     onChange={handleInputChange}
                     rows={3}
                     placeholder="Tell us about any special requirements..."
-                    className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className={`${inputClass} resize-none`}
                   />
-                </div>
+                </section>
 
                 {/* PAYMENT INFORMATION */}
-                <div className="rounded-2xl border border-blue-100 bg-blue-50 p-5">
+                <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-blue-600">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-amber-700 shadow-sm">
                       <CreditCard size={21} />
                     </div>
 
                     <div>
-                      <h3 className="font-bold text-slate-900">
+                      <h3 className="font-extrabold text-slate-900">
                         Secure Online Payment
                       </h3>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-500">
                         Payments are processed through Razorpay.
                       </p>
                     </div>
                   </div>
 
-                  <p className="mt-3 text-sm leading-6 text-blue-800">
-                    Your final amount will be calculated using
-                    the actual package or product prices and
-                    installation charges.
+                  <p className="mt-3 text-sm leading-6 text-slate-600">
+                    Your final amount will be calculated using the actual
+                    package or product prices and installation charges.
                   </p>
 
-                  <p className="mt-2 text-xs text-blue-700">
-                    Installation charge: ₹350 per camera.
-                  </p>
+                  <div className="mt-3 inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-bold text-amber-800">
+                    <ShieldCheck size={14} />
+                    Installation charge: ₹350 per camera
+                  </div>
                 </div>
 
                 {error && (
-                  <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700">
                     {error}
                   </div>
                 )}
 
-                {/* RETRY OR SUBMIT */}
                 {pendingBookingId ? (
                   <button
                     type="button"
                     onClick={handleRetryPayment}
                     disabled={paymentLoading}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-4 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-5 py-4 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/15 transition hover:-translate-y-0.5 hover:from-amber-300 hover:to-orange-300 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {paymentLoading ? (
                       <>
-                        <Loader2
-                          size={19}
-                          className="animate-spin"
-                        />
+                        <Loader2 size={19} className="animate-spin" />
                         Processing Payment...
                       </>
                     ) : (
@@ -830,17 +816,12 @@ const BookingFormRequest = () => {
                   <button
                     type="submit"
                     disabled={loading || paymentLoading}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-4 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-5 py-4 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/15 transition hover:-translate-y-0.5 hover:from-amber-300 hover:to-orange-300 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {loading || paymentLoading ? (
                       <>
-                        <Loader2
-                          size={19}
-                          className="animate-spin"
-                        />
-                        {loading
-                          ? "Creating Booking..."
-                          : "Opening Payment..."}
+                        <Loader2 size={19} className="animate-spin" />
+                        {loading ? "Creating Booking..." : "Opening Payment..."}
                       </>
                     ) : (
                       <>
@@ -851,9 +832,9 @@ const BookingFormRequest = () => {
                   </button>
                 )}
 
-                <p className="text-center text-xs text-slate-500">
-                  Your booking will be confirmed after successful
-                  payment verification.
+                <p className="text-center text-xs text-slate-400">
+                  Your booking will be confirmed after successful payment
+                  verification.
                 </p>
               </form>
             </div>
@@ -861,112 +842,118 @@ const BookingFormRequest = () => {
 
           {/* BOOKING SUMMARY */}
           <div className="lg:col-span-1">
-            <div className="sticky top-6 rounded-3xl bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-slate-900">
-                Booking Summary
-              </h2>
+            <div className="relative overflow-hidden rounded-[1.8rem] border border-white bg-white/90 p-6 shadow-[0_12px_40px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:sticky lg:top-6">
+              <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-amber-200/30 blur-[65px]" />
 
-              {selectedPackage ? (
-                <div className="mt-5 rounded-xl border border-slate-100 p-4">
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Selected Package
-                  </p>
-
-                  <h3 className="mt-2 font-bold text-slate-900">
-                    {selectedPackage.name}
-                  </h3>
-
-                  <p className="mt-1 text-sm text-slate-500">
-                    {selectedPackage.cameras} Cameras
-                  </p>
-
-                  <p className="mt-3 text-lg font-bold text-slate-900">
-                    ₹{Number(selectedPackage.price || 0).toLocaleString("en-IN")}
-                  </p>
+              <div className="relative">
+                <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
+                  <ShieldCheck size={13} />
+                  Order Overview
                 </div>
-              ) : (
-                <div className="mt-5 space-y-4">
-                  {quotationItems.length > 0 ? (
-                    quotationItems.map((item, index) => (
-                      <div
-                        key={item.productId || item._id || index}
-                        className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3"
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-slate-800">
-                            {item.name}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            ₹{Number(item.price || 0).toLocaleString("en-IN")} ×{" "}
-                            {item.quantity}
+
+                <h2 className="mt-4 text-xl font-black text-slate-900">
+                  Booking Summary
+                </h2>
+
+                {selectedPackage ? (
+                  <div className="mt-5 rounded-2xl border border-slate-100 bg-[#faf9f6] p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Selected Package
+                    </p>
+
+                    <h3 className="mt-2 font-extrabold text-slate-900">
+                      {selectedPackage.name}
+                    </h3>
+
+                    <p className="mt-1 text-sm text-slate-500">
+                      {selectedPackage.cameras} Cameras
+                    </p>
+
+                    <p className="mt-3 text-lg font-black text-slate-900">
+                      ₹{Number(selectedPackage.price || 0).toLocaleString("en-IN")}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mt-5 space-y-4">
+                    {quotationItems.length > 0 ? (
+                      quotationItems.map((item, index) => (
+                        <div
+                          key={item.productId || item._id || index}
+                          className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-800">
+                              {item.name}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-400">
+                              ₹{Number(item.price || 0).toLocaleString("en-IN")} ×{" "}
+                              {item.quantity}
+                            </p>
+                          </div>
+
+                          <p className="whitespace-nowrap text-sm font-extrabold text-slate-900">
+                            ₹
+                            {(
+                              Number(item.price || 0) *
+                              Number(item.quantity || 0)
+                            ).toLocaleString("en-IN")}
                           </p>
                         </div>
-
-                        <p className="whitespace-nowrap text-sm font-bold text-slate-900">
-                          ₹
-                          {(
-                            Number(item.price || 0) *
-                            Number(item.quantity || 0)
-                          ).toLocaleString("en-IN")}
-                        </p>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-sm text-slate-500">
-                      No products selected.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div className="mt-6 space-y-3 border-t border-slate-100 pt-5">
-                <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">
-                    {selectedPackage ? "Package Price" : "Products Total"}
-                  </span>
-                  <span className="font-semibold text-slate-900">
-                    ₹{packageAmount.toLocaleString("en-IN")}
-                  </span>
-                </div>
-
-                {selectedPackage && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">
-                      Installation ({cameraCount} cameras)
-                    </span>
-                    <span className="font-semibold text-slate-900">
-                      ₹{estimatedInstallation.toLocaleString("en-IN")}
-                    </span>
+                      ))
+                    ) : (
+                      <p className="text-sm text-slate-500">
+                        No products selected.
+                      </p>
+                    )}
                   </div>
                 )}
 
-                <div className="flex justify-between border-t border-slate-100 pt-4">
-                  <span className="font-bold text-slate-900">
-                    Estimated Total
-                  </span>
-                  <span className="text-xl font-bold text-blue-600">
-                    ₹{estimatedPayable.toLocaleString("en-IN")}
-                  </span>
+                <div className="mt-6 space-y-4 rounded-2xl bg-[#f8f7f3] p-4">
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="text-slate-500">
+                      {selectedPackage ? "Package Price" : "Products Total"}
+                    </span>
+                    <span className="font-bold text-slate-900">
+                      ₹{packageAmount.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="text-slate-500">
+                      Installation ({cameraCount} cameras × ₹350)
+                    </span>
+                    <span className="font-bold text-slate-900">
+                      ₹{estimatedInstallation.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+
+                  <div className="border-t border-slate-200 pt-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-extrabold text-slate-800">
+                        Final Estimated Amount
+                      </span>
+                      <span className="text-xl font-black text-amber-700">
+                        ₹{estimatedPayable.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                {!selectedPackage && (
-                  <p className="text-xs leading-5 text-slate-500">
-                    Custom quotation installation charges are
-                    calculated by the server based on the number
-                    of camera products in your quotation.
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-6 flex items-start gap-3 rounded-xl bg-green-50 p-4">
-                <ShieldCheck
-                  size={20}
-                  className="mt-0.5 shrink-0 text-green-600"
-                />
-                <p className="text-xs leading-5 text-green-800">
-                  Your payment is handled securely by Razorpay.
-                  Your payment details are not stored on SecureCam.
+                <p className="mt-3 text-xs leading-5 text-slate-400">
+                  Includes product/package price and installation charges.
+                  Final amount is confirmed by SecureCam's server before payment.
                 </p>
+
+                <div className="mt-6 flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/80 p-4">
+                  <ShieldCheck
+                    size={19}
+                    className="mt-0.5 shrink-0 text-emerald-600"
+                  />
+                  <p className="text-xs leading-5 text-emerald-800">
+                    Your payment is handled securely by Razorpay. Your payment
+                    details are not stored on SecureCam.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -975,149 +962,141 @@ const BookingFormRequest = () => {
 
       {/* LOGIN / SIGNUP MODAL */}
       {showAuthModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 px-4 py-8 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/65 px-4 py-8 backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="relative w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"
+            className="relative w-full max-w-md overflow-hidden rounded-[1.8rem] border border-white/70 bg-[#fffefa] p-7 shadow-2xl"
           >
+            <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-amber-200/30 blur-[65px]" />
+
             <button
               type="button"
               onClick={() => {
                 setShowAuthModal(false);
                 setAuthError("");
               }}
-              className="absolute right-5 top-5 rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              className="absolute right-5 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
 
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
-              <User size={27} />
-            </div>
-
-            <h2 className="text-center text-2xl font-bold text-slate-900">
-              {authMode === "login"
-                ? "Welcome Back!"
-                : "Create Your Account"}
-            </h2>
-
-            <p className="mt-2 text-center text-sm text-slate-500">
-              {authMode === "login"
-                ? "Login to continue with your booking and payment."
-                : "Create an account to continue with your booking."}
-            </p>
-
-            <form
-              onSubmit={handleAuthSubmit}
-              className="mt-7 space-y-4"
-            >
-              {authMode === "signup" && (
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-700">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    readOnly
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-600 outline-none"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  required
-                  placeholder="Enter your email"
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
+            <div className="relative">
+              <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+                <User size={27} />
               </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock
-                    size={18}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    type="password"
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    required
-                    minLength={6}
-                    placeholder="Enter your password"
-                    className="w-full rounded-xl border border-slate-200 py-3 pl-11 pr-4 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
-              </div>
+              <h2 className="text-center text-2xl font-black text-slate-900">
+                {authMode === "login"
+                  ? "Welcome Back!"
+                  : "Create Your Account"}
+              </h2>
 
-              {authError && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                  {authError}
-                </div>
-              )}
+              <p className="mt-2 text-center text-sm leading-6 text-slate-500">
+                {authMode === "login"
+                  ? "Login to continue with your booking and payment."
+                  : "Create an account to continue with your booking."}
+              </p>
 
-              <button
-                type="submit"
-                disabled={authLoading || loading || paymentLoading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 font-bold text-white transition hover:bg-blue-700 disabled:opacity-60"
-              >
-                {authLoading || loading || paymentLoading ? (
-                  <>
-                    <Loader2
-                      size={18}
-                      className="animate-spin"
+              <form onSubmit={handleAuthSubmit} className="mt-7 space-y-4">
+                {authMode === "signup" && (
+                  <div>
+                    <label className={labelClass}>Full Name</label>
+                    <input
+                      type="text"
+                      value={formData.name}
+                      readOnly
+                      className={`${inputClass} bg-slate-50`}
                     />
-                    Please wait...
-                  </>
-                ) : authMode === "login" ? (
-                  "Login and Continue"
-                ) : (
-                  "Create Account and Continue"
+                  </div>
                 )}
-              </button>
-            </form>
 
-            <div className="mt-6 text-center text-sm text-slate-500">
-              {authMode === "login" ? (
-                <>
-                  Don't have an account?{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode("signup");
-                      setAuthError("");
-                    }}
-                    className="font-semibold text-blue-600 hover:underline"
-                  >
-                    Sign Up
-                  </button>
-                </>
-              ) : (
-                <>
-                  Already have an account?{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode("login");
-                      setAuthError("");
-                    }}
-                    className="font-semibold text-blue-600 hover:underline"
-                  >
-                    Login
-                  </button>
-                </>
-              )}
+                <div>
+                  <label className={labelClass}>Email Address</label>
+                  <input
+                    type="email"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    required
+                    placeholder="Enter your email"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Password</label>
+                  <div className="relative">
+                    <Lock
+                      size={18}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      type="password"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      required
+                      minLength={6}
+                      placeholder="Enter your password"
+                      className={`${inputClass} pl-11`}
+                    />
+                  </div>
+                </div>
+
+                {authError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm leading-5 text-red-700">
+                    {authError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authLoading || loading || paymentLoading}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-5 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/15 transition hover:-translate-y-0.5 hover:from-amber-300 hover:to-orange-300 disabled:opacity-60"
+                >
+                  {authLoading || loading || paymentLoading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" />
+                      Please wait...
+                    </>
+                  ) : authMode === "login" ? (
+                    "Login and Continue"
+                  ) : (
+                    "Create Account and Continue"
+                  )}
+                </button>
+              </form>
+
+              <div className="mt-6 text-center text-sm text-slate-500">
+                {authMode === "login" ? (
+                  <>
+                    Don't have an account?{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("signup");
+                        setAuthError("");
+                      }}
+                      className="font-extrabold text-amber-700 hover:text-amber-800 hover:underline"
+                    >
+                      Sign Up
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("login");
+                        setAuthError("");
+                      }}
+                      className="font-extrabold text-amber-700 hover:text-amber-800 hover:underline"
+                    >
+                      Login
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </motion.div>
         </div>

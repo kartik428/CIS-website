@@ -7,13 +7,20 @@ import {
   getPaymentMethodBreakdown,
 } from "../controllers/financeController.js";
 
+import {
+  getPaymentHistory,
+} from "../controllers/adminPaymentController.js";
+
 import protect from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Admin finance dashboard
+// Finance Dashboard
 router.get("/overview", protect, getFinanceOverview);
 router.get("/monthly-analytics", protect, getMonthlyFinanceAnalytics);
 router.get("/payment-methods", protect, getPaymentMethodBreakdown);
+
+// Payment History
+router.get("/payments", protect, getPaymentHistory);
 
 export default router;

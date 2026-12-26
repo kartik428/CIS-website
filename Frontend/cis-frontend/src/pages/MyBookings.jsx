@@ -12,11 +12,13 @@ import {
   ArrowRight,
   Eye,
   ArrowLeft,
+  X,
+  ShieldCheck,
+  RefreshCw,
 } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-// Backend status to frontend display labels
 const statusLabels = {
   new: "Pending",
   contact_pending: "Pending",
@@ -28,26 +30,21 @@ const statusLabels = {
   cancelled: "Cancelled",
 };
 
-// Status badge styles
 const statusStyle = {
-  Pending: "bg-amber-50 text-amber-700",
-  Contacted: "bg-blue-50 text-blue-700",
-  Confirmed: "bg-purple-50 text-purple-700",
-  Assigned: "bg-indigo-50 text-indigo-700",
-  "In Progress": "bg-orange-50 text-orange-700",
-  Completed: "bg-green-50 text-green-700",
-  Cancelled: "bg-red-50 text-red-700",
+  Pending: "bg-amber-50 text-amber-700 border-amber-200",
+  Contacted: "bg-sky-50 text-sky-700 border-sky-200",
+  Confirmed: "bg-violet-50 text-violet-700 border-violet-200",
+  Assigned: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "In Progress": "bg-orange-50 text-orange-700 border-orange-200",
+  Completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Cancelled: "bg-red-50 text-red-700 border-red-200",
 };
 
-// Extract information stored in customerNote
 const extractNoteValue = (note, label) => {
   if (!note) return "";
 
   const lines = note.split("\n");
-
-  const line = lines.find((item) =>
-    item.trim().startsWith(`${label}:`)
-  );
+  const line = lines.find((item) => item.trim().startsWith(`${label}:`));
 
   return line ? line.substring(`${label}:`.length).trim() : "";
 };
@@ -56,11 +53,9 @@ function MyBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [filter, setFilter] = useState("All");
   const [selectedBooking, setSelectedBooking] = useState(null);
 
-  // Fetch customer's bookings from MongoDB
   const fetchMyBookings = async () => {
     try {
       setLoading(true);
@@ -100,13 +95,9 @@ function MyBookings() {
 
         return {
           id: item.bookingId || item._id,
-
           package: packageName,
-
           date: item.createdAt || item.preferredDate,
-
           installationType,
-
           address: [
             item.serviceAddress,
             item.city,
@@ -115,22 +106,17 @@ function MyBookings() {
           ]
             .filter(Boolean)
             .join(", ") || "Not provided",
-
           amount: item.estimatedAmount || 0,
-
           status: item.status || "new",
-
           cameras:
             item.cameras ||
             item.cameraCount ||
             "As per requirements",
-
           details: item,
         };
       });
 
       setBookings(formattedBookings);
-
     } catch (err) {
       console.error(
         "Fetch bookings error:",
@@ -141,7 +127,6 @@ function MyBookings() {
         err.response?.data?.message ||
           "Unable to fetch your bookings. Please try again."
       );
-
     } finally {
       setLoading(false);
     }
@@ -151,27 +136,21 @@ function MyBookings() {
     fetchMyBookings();
   }, []);
 
-  // Filter bookings
   const filteredBookings = bookings.filter((booking) => {
     if (filter === "All") return true;
-
     return statusLabels[booking.status] === filter;
   });
 
-  // Booking statistics
   const counts = {
     total: bookings.length,
-
     pending: bookings.filter((booking) =>
       ["new", "contact_pending"].includes(booking.status)
     ).length,
-
     completed: bookings.filter(
       (booking) => booking.status === "completed"
     ).length,
   };
 
-  // Date formatting
   const formatDate = (date) => {
     if (!date) return "Not provided";
 
@@ -182,14 +161,17 @@ function MyBookings() {
     });
   };
 
-  // Loading screen
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600"></div>
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f8f7f3]">
+        <div className="absolute -left-20 top-10 h-72 w-72 rounded-full bg-amber-200/30 blur-[100px]" />
+        <div className="absolute -bottom-20 right-0 h-80 w-80 rounded-full bg-orange-200/30 blur-[100px]" />
 
-          <p className="mt-4 text-sm font-medium text-slate-500">
+        <div className="relative text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200 bg-white shadow-lg shadow-amber-900/5">
+            <RefreshCw size={25} className="animate-spin text-amber-600" />
+          </div>
+          <p className="mt-5 text-sm font-semibold text-slate-500">
             Loading your bookings...
           </p>
         </div>
@@ -197,32 +179,35 @@ function MyBookings() {
     );
   }
 
-  // Error screen
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-sm">
-          <Package size={42} className="mx-auto text-slate-300" />
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f8f7f3] px-4">
+        <div className="absolute -left-20 top-10 h-72 w-72 rounded-full bg-amber-200/30 blur-[100px]" />
+        <div className="absolute -bottom-20 right-0 h-80 w-80 rounded-full bg-orange-200/30 blur-[100px]" />
 
-          <h2 className="mt-4 text-xl font-bold text-slate-900">
+        <div className="relative w-full max-w-md rounded-[2rem] border border-white bg-white/90 p-8 text-center shadow-xl shadow-slate-900/5 backdrop-blur-xl">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+            <Package size={30} />
+          </div>
+
+          <h2 className="mt-5 text-xl font-extrabold text-slate-900">
             Unable to load bookings
           </h2>
 
-          <p className="mt-3 text-sm text-slate-500">
-            {error}
-          </p>
+          <p className="mt-3 text-sm leading-6 text-slate-500">{error}</p>
 
           <button
             onClick={fetchMyBookings}
-            className="mt-6 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-slate-900/10 transition hover:-translate-y-0.5 hover:bg-amber-600"
           >
+            <RefreshCw size={16} />
             Try Again
           </button>
 
           <div>
             <Link
               to="/"
-              className="mt-4 inline-block text-sm font-semibold text-blue-600"
+              className="mt-5 inline-block text-sm font-bold text-amber-700 transition hover:text-amber-800"
             >
               Back to Home
             </Link>
@@ -233,30 +218,49 @@ function MyBookings() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-5 py-14 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+    <div className="relative min-h-screen overflow-hidden bg-[#f8f7f3] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      {/* Ambient background */}
+      <div className="pointer-events-none absolute -left-40 top-20 h-[400px] w-[400px] rounded-full bg-amber-200/25 blur-[110px]" />
+      <div className="pointer-events-none absolute -right-40 top-[35%] h-[450px] w-[450px] rounded-full bg-orange-200/20 blur-[120px]" />
+      <div className="pointer-events-none absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-yellow-100/40 blur-[100px]" />
 
-        {/* Back to Home */}
-        <div className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-blue-600">
-          <Link to="/" className="flex items-center gap-2">
-            <ArrowLeft size={18} />
+      <div className="relative mx-auto max-w-6xl">
+        {/* Back navigation */}
+        <div className="mb-8">
+          <Link
+            to="/"
+            className="group inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-amber-700"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition group-hover:border-amber-200 group-hover:bg-amber-50">
+              <ArrowLeft size={17} />
+            </span>
             Back to Home
           </Link>
         </div>
 
-        {/* Page Heading */}
-        <div className="mb-10">
-          <p className="text-sm font-bold uppercase tracking-wider text-blue-600">
+        {/* Heading */}
+        <div className="mb-9">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-200/70 bg-amber-50/80 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
+            <ShieldCheck size={14} />
             Customer Account
-          </p>
+          </div>
 
-          <h1 className="mt-2 text-3xl font-extrabold text-slate-900 sm:text-4xl">
-            My Bookings
-          </h1>
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
+                My Bookings<span className="text-amber-500">.</span>
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500 sm:text-base">
+                Track your CCTV installation requests and stay updated on
+                every step of your service.
+              </p>
+            </div>
 
-          <p className="mt-3 text-slate-500">
-            Track your CCTV installation requests and booking updates.
-          </p>
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              Your requests at a glance
+            </div>
+          </div>
         </div>
 
         {/* Statistics */}
@@ -266,16 +270,19 @@ function MyBookings() {
               title: "Total Bookings",
               value: counts.total,
               icon: Package,
+              iconStyle: "bg-amber-50 text-amber-700",
             },
             {
               title: "Pending Requests",
               value: counts.pending,
               icon: Clock,
+              iconStyle: "bg-orange-50 text-orange-700",
             },
             {
               title: "Completed",
               value: counts.completed,
               icon: CheckCircle2,
+              iconStyle: "bg-emerald-50 text-emerald-700",
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -283,21 +290,20 @@ function MyBookings() {
             return (
               <div
                 key={item.title}
-                className="rounded-2xl border border-slate-200 bg-white p-5"
+                className="group rounded-[1.5rem] border border-white/90 bg-white/85 p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_15px_35px_rgba(15,23,42,0.08)]"
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm font-medium text-slate-500">
                       {item.title}
                     </p>
-
-                    <h2 className="mt-2 text-3xl font-extrabold text-slate-900">
+                    <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-900">
                       {item.value}
                     </h2>
                   </div>
 
-                  <div className="rounded-xl bg-blue-50 p-3 text-blue-600">
-                    <Icon size={24} />
+                  <div className={`rounded-2xl p-3.5 ${item.iconStyle}`}>
+                    <Icon size={23} />
                   </div>
                 </div>
               </div>
@@ -306,33 +312,44 @@ function MyBookings() {
         </div>
 
         {/* Filters */}
-        <div className="mb-6 flex flex-wrap gap-2">
-          {[
-            "All",
-            "Pending",
-            "Contacted",
-            "Confirmed",
-            "Assigned",
-            "In Progress",
-            "Completed",
-            "Cancelled",
-          ].map((status) => (
-            <button
-              key={status}
-              onClick={() => setFilter(status)}
-              className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-                filter === status
-                  ? "bg-blue-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              {status}
-            </button>
-          ))}
+        <div className="mb-6 rounded-2xl border border-white/90 bg-white/75 p-3 shadow-sm backdrop-blur-xl">
+          <div className="flex flex-wrap gap-2">
+            {[
+              "All",
+              "Pending",
+              "Contacted",
+              "Confirmed",
+              "Assigned",
+              "In Progress",
+              "Completed",
+              "Cancelled",
+            ].map((status) => (
+              <button
+                key={status}
+                onClick={() => setFilter(status)}
+                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition duration-200 ${
+                  filter === status
+                    ? "bg-slate-900 text-white shadow-md shadow-slate-900/10"
+                    : "text-slate-500 hover:bg-amber-50 hover:text-amber-800"
+                }`}
+              >
+                {status}
+                {status === "All" && (
+                  <span
+                    className={`ml-2 text-xs ${
+                      filter === status ? "text-amber-300" : "text-slate-400"
+                    }`}
+                  >
+                    {bookings.length}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Booking List */}
-        <div className="space-y-5">
+        {/* Booking list */}
+        <div className="space-y-4">
           {filteredBookings.map((booking) => {
             const displayStatus =
               statusLabels[booking.status] || booking.status;
@@ -340,43 +357,44 @@ function MyBookings() {
             return (
               <div
                 key={booking.id}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                className="group overflow-hidden rounded-[1.6rem] border border-white bg-white/90 p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] backdrop-blur-xl transition duration-300 hover:border-amber-200 hover:shadow-[0_15px_40px_rgba(15,23,42,0.07)] sm:p-6"
               >
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-3">
-                      <h2 className="text-lg font-bold text-slate-900">
+                      <h2 className="text-lg font-extrabold text-slate-900">
                         {booking.package}
                       </h2>
 
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${
+                        className={`rounded-full border px-3 py-1 text-[11px] font-extrabold tracking-wide ${
                           statusStyle[displayStatus] ||
-                          "bg-slate-100 text-slate-700"
+                          "border-slate-200 bg-slate-100 text-slate-700"
                         }`}
                       >
                         {displayStatus}
                       </span>
                     </div>
 
-                    <p className="mt-2 text-xs text-slate-400">
-                      Booking ID: {booking.id}
+                    <p className="mt-2 text-xs font-medium text-slate-400">
+                      Booking ID:{" "}
+                      <span className="font-bold text-slate-500">
+                        {booking.id}
+                      </span>
                     </p>
                   </div>
 
                   <button
                     onClick={() => setSelectedBooking(booking)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
                   >
-                    <Eye size={17} />
+                    <Eye size={16} />
                     View Details
                   </button>
                 </div>
 
-                {/* Booking Information */}
-                <div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2 lg:grid-cols-4">
-
+                {/* Booking information */}
+                <div className="mt-6 grid gap-x-6 gap-y-5 border-t border-slate-100 pt-5 sm:grid-cols-2 lg:grid-cols-4">
                   <Info
                     icon={CalendarDays}
                     label="Request Date"
@@ -404,77 +422,113 @@ function MyBookings() {
                         : "To be quoted"
                     }
                   />
-
                 </div>
               </div>
             );
           })}
 
-          {/* Empty State */}
+          {/* Empty state */}
           {filteredBookings.length === 0 && (
-            <div className="rounded-2xl border border-slate-200 bg-white px-5 py-16 text-center">
-              <Package
-                size={42}
-                className="mx-auto text-slate-300"
-              />
+            <div className="rounded-[1.75rem] border border-white bg-white/85 px-5 py-16 text-center shadow-sm backdrop-blur-xl">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+                <Package size={30} />
+              </div>
 
-              <h3 className="mt-4 text-lg font-bold text-slate-800">
+              <h3 className="mt-5 text-lg font-extrabold text-slate-900">
                 {bookings.length === 0
                   ? "No bookings yet"
                   : "No bookings found"}
               </h3>
 
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
                 {bookings.length === 0
                   ? "Your booking requests will appear here once you submit one."
                   : "You don't have any bookings in this category yet."}
               </p>
+
+              {bookings.length === 0 && (
+                <Link
+                  to="/custom-booking"
+                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-amber-600"
+                >
+                  Create a Booking
+                  <ArrowRight size={16} />
+                </Link>
+              )}
             </div>
           )}
         </div>
 
-        {/* New Booking CTA */}
-        <div className="mt-10 rounded-2xl bg-slate-950 p-8 text-white sm:flex sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-bold">
-              Need another CCTV setup?
-            </h2>
+        {/* New booking CTA */}
+        <div className="relative mt-10 overflow-hidden rounded-[1.8rem] bg-[#191d1e] p-7 text-white shadow-xl shadow-slate-900/10 sm:p-9">
+          <div className="absolute -right-16 -top-28 h-72 w-72 rounded-full bg-amber-500/20 blur-[75px]" />
+          <div className="absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-orange-500/10 blur-[80px]" />
 
-            <p className="mt-2 text-sm text-slate-400">
-              Explore our packages and request a new installation.
-            </p>
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="mb-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+                <ShieldCheck size={15} />
+                SecureCam Services
+              </div>
+
+              <h2 className="text-xl font-extrabold sm:text-2xl">
+                Need another CCTV setup?
+              </h2>
+
+              <p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">
+                Explore our packages and request a new installation for
+                your home or business.
+              </p>
+            </div>
+
+            <a
+              href="/#packages"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-6 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/10 transition hover:-translate-y-0.5 hover:from-amber-300 hover:to-orange-300"
+            >
+              Explore Packages
+              <ArrowRight size={17} />
+            </a>
           </div>
-
-          <a
-            href="/#packages"
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 font-bold text-white hover:bg-blue-500 sm:mt-0"
-          >
-            Explore Packages
-            <ArrowRight size={17} />
-          </a>
         </div>
       </div>
 
-      {/* Booking Details Modal */}
+      {/* Booking details modal */}
       {selectedBooking && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedBooking(null)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[1.75rem] border border-white/70 bg-[#fffefa] p-6 shadow-2xl sm:p-7"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-amber-200/30 blur-[65px]" />
 
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-extrabold text-slate-900">
-                Booking Details
-              </h2>
+            <div className="relative flex items-start justify-between gap-4">
+              <div>
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+                  <ShieldCheck size={13} />
+                  Booking Information
+                </div>
+
+                <h2 className="text-2xl font-black text-slate-900">
+                  Booking Details
+                </h2>
+
+                <p className="mt-1 text-xs text-slate-400">
+                  ID: {selectedBooking.id}
+                </p>
+              </div>
 
               <button
                 onClick={() => setSelectedBooking(null)}
-                className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700"
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
 
-            <div className="mt-6 space-y-4">
-
+            <div className="relative mt-6 divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white/80 px-4">
               <Info
                 label="Booking ID"
                 value={selectedBooking.id}
@@ -527,14 +581,13 @@ function MyBookings() {
                   ) || "No additional requirements"
                 }
               />
-
             </div>
 
             <button
               onClick={() => setSelectedBooking(null)}
-              className="mt-7 w-full rounded-xl bg-slate-900 py-3 font-bold text-white hover:bg-slate-800"
+              className="relative mt-6 w-full rounded-xl bg-slate-900 py-3.5 text-sm font-extrabold text-white transition hover:bg-amber-600"
             >
-              Close
+              Close Details
             </button>
           </div>
         </div>
@@ -543,23 +596,21 @@ function MyBookings() {
   );
 }
 
-// Reusable Information Component
 function Info({ icon: Icon, label, value }) {
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex min-w-0 items-start gap-3 py-3">
       {Icon && (
-        <Icon
-          size={17}
-          className="mt-0.5 shrink-0 text-blue-600"
-        />
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+          <Icon size={16} />
+        </span>
       )}
 
-      <div className="min-w-0">
-        <p className="text-xs text-slate-400">
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
           {label}
         </p>
 
-        <p className="mt-1 break-words text-sm font-semibold text-slate-800">
+        <p className="mt-1 break-words text-sm font-bold leading-5 text-slate-800">
           {value || "Not provided"}
         </p>
       </div>
