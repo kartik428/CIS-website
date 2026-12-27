@@ -15,6 +15,10 @@ import {
   X,
   ShieldCheck,
   RefreshCw,
+  IndianRupee,
+  Star,
+  Send,
+  XCircle,
 } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -40,15 +44,6 @@ const statusStyle = {
   Cancelled: "bg-red-50 text-red-700 border-red-200",
 };
 
-const extractNoteValue = (note, label) => {
-  if (!note) return "";
-
-  const lines = note.split("\n");
-  const line = lines.find((item) => item.trim().startsWith(`${label}:`));
-
-  return line ? line.substring(`${label}:`.length).trim() : "";
-};
-
 function MyBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +51,54 @@ function MyBookings() {
   const [filter, setFilter] = useState("All");
   const [selectedBooking, setSelectedBooking] = useState(null);
 
+  // Review states
+  const [reviews, setReviews] = useState({});
+  const [reviewBooking, setReviewBooking] = useState(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewTitle, setReviewTitle] = useState("");
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+  const [reviewSuccess, setReviewSuccess] = useState("");
+  const [customReviewTitle, setCustomReviewTitle] = useState(false);
+  const [selectedSuggestions, setSelectedSuggestions] = useState([]);
+
+  // Fetch customer reviews
+  const fetchMyReviews = async (token) => {
+    try {
+      const response = await axios.get(
+        `${API_URL}/reviews/my-reviews`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const fetchedReviews = response.data.reviews || [];
+      const reviewMap = {};
+
+      fetchedReviews.forEach((review) => {
+        const bookingId =
+          typeof review.booking === "object"
+            ? review.booking?._id
+            : review.booking;
+
+        if (bookingId) {
+          reviewMap[bookingId] = review;
+        }
+      });
+
+      setReviews(reviewMap);
+    } catch (err) {
+      console.error(
+        "Fetch reviews error:",
+        err.response?.data || err.message
+      );
+    }
+  };
+
+  // Fetch customer bookings
   const fetchMyBookings = async () => {
     try {
       setLoading(true);
@@ -80,24 +123,20 @@ function MyBookings() {
       const fetchedBookings = response.data.bookings || [];
 
       const formattedBookings = fetchedBookings.map((item) => {
-        const note = item.customerNote || "";
-
-        const installationType =
-          item.installationType ||
-          extractNoteValue(note, "Installation Type") ||
-          "Not specified";
-
         const packageName =
-          item.packageName ||
-          item.selectedPackageName ||
-          extractNoteValue(note, "Selected Package") ||
-          "Custom CCTV Setup";
+          item.package?.name?.trim() || "Custom CCTV Setup";
+
+        const totalAmount =
+          Number(item.quotation?.estimatedTotal || 0) +
+          Number(item.installation?.charges || 0);
 
         return {
+          mongoId: item._id,
           id: item.bookingId || item._id,
           package: packageName,
           date: item.createdAt || item.preferredDate,
-          installationType,
+          installationType: item.installationType || "Not specified",
+
           address: [
             item.serviceAddress,
             item.city,
@@ -106,17 +145,18 @@ function MyBookings() {
           ]
             .filter(Boolean)
             .join(", ") || "Not provided",
-          amount: item.estimatedAmount || 0,
+
+          amount: totalAmount,
           status: item.status || "new",
-          cameras:
-            item.cameras ||
-            item.cameraCount ||
-            "As per requirements",
+          cameras: Number(item.installation?.cameraCount || 0),
           details: item,
         };
       });
 
       setBookings(formattedBookings);
+
+      // Fetch reviews after fetching bookings
+      await fetchMyReviews(token);
     } catch (err) {
       console.error(
         "Fetch bookings error:",
@@ -125,7 +165,7 @@ function MyBookings() {
 
       setError(
         err.response?.data?.message ||
-          "Unable to fetch your bookings. Please try again."
+        "Unable to fetch your bookings. Please try again."
       );
     } finally {
       setLoading(false);
@@ -136,21 +176,149 @@ function MyBookings() {
     fetchMyBookings();
   }, []);
 
+
+  const resetReviewForm = () => {
+    setReviewRating(5);
+    setReviewTitle("");
+    setCustomReviewTitle(false);
+    setReviewComment("");
+    setSelectedSuggestions([]);
+    setReviewError("");
+    setReviewSuccess("");
+  };
+
+  const closeReviewModal = () => {
+    if (reviewSubmitting) return;
+
+    setReviewBooking(null);
+    resetReviewForm();
+  };
+
+  const handleCommentSuggestion = (suggestion) => {
+    setSelectedSuggestions((prev) => {
+      const updated = prev.includes(suggestion)
+        ? prev.filter((item) => item !== suggestion)
+        : [...prev, suggestion];
+
+      setReviewComment(
+        updated.map((item) => `${item}.`).join(" ")
+      );
+
+      return updated;
+    });
+  };
+  // Submit customer review
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+
+    if (!reviewBooking?.mongoId) {
+      setReviewError("Booking information is missing.");
+      return;
+    }
+
+    if (!reviewTitle.trim() || !reviewComment.trim()) {
+      setReviewError("Please enter a title and your review.");
+      return;
+    }
+
+    if (reviewComment.trim().length < 10) {
+      setReviewError(
+        "Your review must contain at least 10 characters."
+      );
+      return;
+    }
+
+    try {
+      setReviewSubmitting(true);
+      setReviewError("");
+      setReviewSuccess("");
+
+      const token = localStorage.getItem("userToken");
+
+      if (!token) {
+        setReviewError("Please login to submit your review.");
+        return;
+      }
+
+      const response = await axios.post(
+        `${API_URL}/reviews`,
+        {
+          bookingId: reviewBooking.mongoId,
+          rating: reviewRating,
+          title: reviewTitle.trim(),
+          comment: reviewComment.trim(),
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const submittedReview = response.data.review || {
+        booking: reviewBooking.mongoId,
+        rating: reviewRating,
+        title: reviewTitle.trim(),
+        comment: reviewComment.trim(),
+        status: "pending",
+      };
+
+      setReviews((prev) => ({
+        ...prev,
+        [reviewBooking.mongoId]: submittedReview,
+      }));
+
+      setReviewSuccess(
+        "Your review has been submitted successfully!"
+      );
+
+      setTimeout(() => {
+        setReviewBooking(null);
+        setReviewRating(5);
+        setReviewTitle("");
+        setReviewComment("");
+        setReviewSuccess("");
+      }, 1500);
+    } catch (err) {
+      console.error(
+        "Submit review error:",
+        err.response?.data || err.message
+      );
+
+      setReviewError(
+        err.response?.data?.message ||
+        "Unable to submit your review. Please try again."
+      );
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
+  // Filter bookings
   const filteredBookings = bookings.filter((booking) => {
     if (filter === "All") return true;
     return statusLabels[booking.status] === filter;
   });
 
+  // Statistics
   const counts = {
     total: bookings.length,
+
     pending: bookings.filter((booking) =>
       ["new", "contact_pending"].includes(booking.status)
     ).length,
+
     completed: bookings.filter(
       (booking) => booking.status === "completed"
     ).length,
+
+    totalAmount: bookings.reduce(
+      (total, booking) => total + Number(booking.amount || 0),
+      0
+    ),
   };
 
+  // Date formatting
   const formatDate = (date) => {
     if (!date) return "Not provided";
 
@@ -161,6 +329,7 @@ function MyBookings() {
     });
   };
 
+  // Loading screen
   if (loading) {
     return (
       <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f8f7f3]">
@@ -169,8 +338,12 @@ function MyBookings() {
 
         <div className="relative text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200 bg-white shadow-lg shadow-amber-900/5">
-            <RefreshCw size={25} className="animate-spin text-amber-600" />
+            <RefreshCw
+              size={25}
+              className="animate-spin text-amber-600"
+            />
           </div>
+
           <p className="mt-5 text-sm font-semibold text-slate-500">
             Loading your bookings...
           </p>
@@ -179,6 +352,7 @@ function MyBookings() {
     );
   }
 
+  // Error screen
   if (error) {
     return (
       <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f8f7f3] px-4">
@@ -194,7 +368,9 @@ function MyBookings() {
             Unable to load bookings
           </h2>
 
-          <p className="mt-3 text-sm leading-6 text-slate-500">{error}</p>
+          <p className="mt-3 text-sm leading-6 text-slate-500">
+            {error}
+          </p>
 
           <button
             onClick={fetchMyBookings}
@@ -250,6 +426,7 @@ function MyBookings() {
               <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
                 My Bookings<span className="text-amber-500">.</span>
               </h1>
+
               <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500 sm:text-base">
                 Track your CCTV installation requests and stay updated on
                 every step of your service.
@@ -264,7 +441,7 @@ function MyBookings() {
         </div>
 
         {/* Statistics */}
-        <div className="mb-9 grid gap-4 sm:grid-cols-3">
+        <div className="mb-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
               title: "Total Bookings",
@@ -284,6 +461,12 @@ function MyBookings() {
               icon: CheckCircle2,
               iconStyle: "bg-emerald-50 text-emerald-700",
             },
+            {
+              title: "Total Booking Value",
+              value: `₹${counts.totalAmount.toLocaleString("en-IN")}`,
+              icon: IndianRupee,
+              iconStyle: "bg-violet-50 text-violet-700",
+            },
           ].map((item) => {
             const Icon = item.icon;
 
@@ -292,17 +475,20 @@ function MyBookings() {
                 key={item.title}
                 className="group rounded-[1.5rem] border border-white/90 bg-white/85 p-5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_15px_35px_rgba(15,23,42,0.08)]"
               >
-                <div className="flex items-center justify-between">
-                  <div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
                     <p className="text-sm font-medium text-slate-500">
                       {item.title}
                     </p>
-                    <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-900">
+
+                    <h2 className="mt-2 break-words text-2xl font-black tracking-tight text-slate-900">
                       {item.value}
                     </h2>
                   </div>
 
-                  <div className={`rounded-2xl p-3.5 ${item.iconStyle}`}>
+                  <div
+                    className={`shrink-0 rounded-2xl p-3.5 ${item.iconStyle}`}
+                  >
                     <Icon size={23} />
                   </div>
                 </div>
@@ -327,18 +513,19 @@ function MyBookings() {
               <button
                 key={status}
                 onClick={() => setFilter(status)}
-                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition duration-200 ${
-                  filter === status
-                    ? "bg-slate-900 text-white shadow-md shadow-slate-900/10"
-                    : "text-slate-500 hover:bg-amber-50 hover:text-amber-800"
-                }`}
+                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition duration-200 ${filter === status
+                  ? "bg-slate-900 text-white shadow-md shadow-slate-900/10"
+                  : "text-slate-500 hover:bg-amber-50 hover:text-amber-800"
+                  }`}
               >
                 {status}
+
                 {status === "All" && (
                   <span
-                    className={`ml-2 text-xs ${
-                      filter === status ? "text-amber-300" : "text-slate-400"
-                    }`}
+                    className={`ml-2 text-xs ${filter === status
+                      ? "text-amber-300"
+                      : "text-slate-400"
+                      }`}
                   >
                     {bookings.length}
                   </span>
@@ -354,6 +541,8 @@ function MyBookings() {
             const displayStatus =
               statusLabels[booking.status] || booking.status;
 
+            const existingReview = reviews[booking.mongoId];
+
             return (
               <div
                 key={booking.id}
@@ -367,10 +556,9 @@ function MyBookings() {
                       </h2>
 
                       <span
-                        className={`rounded-full border px-3 py-1 text-[11px] font-extrabold tracking-wide ${
-                          statusStyle[displayStatus] ||
+                        className={`rounded-full border px-3 py-1 text-[11px] font-extrabold tracking-wide ${statusStyle[displayStatus] ||
                           "border-slate-200 bg-slate-100 text-slate-700"
-                        }`}
+                          }`}
                       >
                         {displayStatus}
                       </span>
@@ -384,13 +572,56 @@ function MyBookings() {
                     </p>
                   </div>
 
-                  <button
-                    onClick={() => setSelectedBooking(booking)}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
-                  >
-                    <Eye size={16} />
-                    View Details
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {booking.status === "completed" && (
+                      <>
+                        {!existingReview ? (
+                          <button
+                            onClick={() => {
+                              setReviewBooking(booking);
+                              setReviewError("");
+                              setReviewSuccess("");
+                            }}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-amber-600"
+                          >
+                            <Star size={16} />
+                            Give Review
+                          </button>
+                        ) : (
+                          <span
+                            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold ${existingReview.status === "approved"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : existingReview.status === "rejected"
+                                ? "border-red-200 bg-red-50 text-red-700"
+                                : "border-amber-200 bg-amber-50 text-amber-700"
+                              }`}
+                          >
+                            {existingReview.status === "approved" ? (
+                              <CheckCircle2 size={15} />
+                            ) : existingReview.status === "rejected" ? (
+                              <XCircle size={15} />
+                            ) : (
+                              <Clock size={15} />
+                            )}
+
+                            {existingReview.status === "approved"
+                              ? "Review Published"
+                              : existingReview.status === "rejected"
+                                ? "Review Rejected"
+                                : "Review Pending"}
+                          </span>
+                        )}
+                      </>
+                    )}
+
+                    <button
+                      onClick={() => setSelectedBooking(booking)}
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
+                    >
+                      <Eye size={16} />
+                      View Details
+                    </button>
+                  </div>
                 </div>
 
                 {/* Booking information */}
@@ -404,7 +635,7 @@ function MyBookings() {
                   <Info
                     icon={Package}
                     label="Equipment"
-                    value={booking.cameras}
+                    value={`${booking.cameras} Cameras`}
                   />
 
                   <Info
@@ -414,11 +645,15 @@ function MyBookings() {
                   />
 
                   <Info
-                    icon={Clock}
+                    icon={IndianRupee}
                     label="Estimated Amount"
                     value={
                       booking.amount
-                        ? `₹${booking.amount.toLocaleString("en-IN")}`
+                        ? booking.amount.toLocaleString("en-IN", {
+                          style: "currency",
+                          currency: "INR",
+                          maximumFractionDigits: 0,
+                        })
                         : "To be quoted"
                     }
                   />
@@ -564,7 +799,9 @@ function MyBookings() {
 
               <Info
                 label="Preferred Date"
-                value={formatDate(selectedBooking.details?.preferredDate)}
+                value={formatDate(
+                  selectedBooking.details?.preferredDate
+                )}
               />
 
               <Info
@@ -575,10 +812,29 @@ function MyBookings() {
               <Info
                 label="Your Requirements"
                 value={
-                  extractNoteValue(
-                    selectedBooking.details?.customerNote,
-                    "Additional Requirements"
-                  ) || "No additional requirements"
+                  selectedBooking.details?.message ||
+                  "No additional requirements"
+                }
+              />
+
+              <Info
+                label="Equipment"
+                value={`${selectedBooking.cameras} Cameras`}
+              />
+
+              <Info
+                label="Estimated Amount"
+                value={selectedBooking.amount.toLocaleString("en-IN", {
+                  style: "currency",
+                  currency: "INR",
+                  maximumFractionDigits: 0,
+                })}
+              />
+
+              <Info
+                label="Payment Status"
+                value={
+                  selectedBooking.details?.paymentStatus || "Not available"
                 }
               />
             </div>
@@ -592,6 +848,270 @@ function MyBookings() {
           </div>
         </div>
       )}
+
+
+      {/* Give Review Modal */}
+      {reviewBooking && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+          onClick={closeReviewModal}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.75rem] border border-white/70 bg-[#fffefa] p-6 shadow-2xl sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-amber-200/30 blur-[65px]" />
+
+            <div className="relative">
+
+              {/* Header */}
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+                    <Star size={13} />
+                    Customer Feedback
+                  </div>
+
+                  <h2 className="text-2xl font-black text-slate-900">
+                    Share Your Experience
+                  </h2>
+
+                  <p className="mt-2 text-sm leading-6 text-slate-500">
+                    How was your CCTV installation experience?
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={reviewSubmitting}
+                  onClick={closeReviewModal}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-amber-50 hover:text-amber-700 disabled:opacity-50"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Booking Details */}
+              <div className="mt-5 rounded-xl border border-slate-100 bg-white p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Your Booking
+                </p>
+
+                <p className="mt-1 font-bold text-slate-900">
+                  {reviewBooking.package}
+                </p>
+
+                <p className="mt-1 text-xs text-slate-500">
+                  Booking ID: {reviewBooking.id}
+                </p>
+              </div>
+
+              <form
+                onSubmit={handleSubmitReview}
+                className="relative mt-6 space-y-5"
+              >
+
+                {/* Rating */}
+                <div>
+                  <label className="text-sm font-bold text-slate-800">
+                    Your Rating
+                  </label>
+
+                  <div className="mt-3 flex items-center gap-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        className="rounded-lg p-1 transition hover:scale-110"
+                      >
+                        <Star
+                          size={32}
+                          className={
+                            star <= reviewRating
+                              ? "fill-amber-400 text-amber-400"
+                              : "text-slate-300"
+                          }
+                        />
+                      </button>
+                    ))}
+
+                    <span className="ml-2 text-sm font-bold text-slate-600">
+                      {reviewRating}/5
+                    </span>
+                  </div>
+                </div>
+
+                {/* Review Title */}
+                <div>
+                  <label className="text-sm font-bold text-slate-800">
+                    Review Title
+                  </label>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    Choose a suggestion or write your own title.
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {[
+                      "Excellent Installation Service",
+                      "Professional Team",
+                      "Good Product Quality",
+                      "Completed on Time",
+                      "Great Overall Experience",
+                      "Needs Improvement",
+                    ].map((title) => {
+                      const isSelected =
+                        !customReviewTitle && reviewTitle === title;
+
+                      return (
+                        <button
+                          key={title}
+                          type="button"
+                          onClick={() => {
+                            setReviewTitle(title);
+                            setCustomReviewTitle(false);
+                          }}
+                          className={`rounded-full border px-3 py-2 text-xs font-medium transition ${isSelected
+                              ? "border-amber-400 bg-amber-50 text-amber-800"
+                              : "border-slate-200 bg-white text-slate-600 hover:border-amber-400 hover:bg-amber-50"
+                            }`}
+                        >
+                          {isSelected ? "✓" : "+"} {title}
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReviewTitle("");
+                        setCustomReviewTitle(true);
+                      }}
+                      className={`rounded-full border px-3 py-2 text-xs font-medium transition ${customReviewTitle
+                          ? "border-amber-400 bg-amber-50 text-amber-800"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-amber-400 hover:bg-amber-50"
+                        }`}
+                    >
+                      {customReviewTitle ? "✓" : "+"} Other
+                    </button>
+                  </div>
+
+                  {customReviewTitle && (
+                    <input
+                      type="text"
+                      maxLength={100}
+                      required
+                      autoFocus
+                      value={reviewTitle}
+                      onChange={(e) => setReviewTitle(e.target.value)}
+                      placeholder="Write your own review title..."
+                      className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-amber-400 focus:ring-4 focus:ring-amber-100"
+                    />
+                  )}
+                </div>
+
+                {/* Comment */}
+                <div>
+                  <label className="text-sm font-bold text-slate-800">
+                    Your Experience
+                  </label>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    Select suggestions to help describe your experience.
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {[
+                      "Installation was smooth",
+                      "Technician was professional",
+                      "Good camera quality",
+                      "Excellent service",
+                      "Completed on time",
+                      "Good overall experience",
+                    ].map((suggestion) => {
+                      const isSelected =
+                        selectedSuggestions.includes(suggestion);
+
+                      return (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          onClick={() =>
+                            handleCommentSuggestion(suggestion)
+                          }
+                          className={`rounded-full border px-3 py-2 text-xs font-medium transition ${isSelected
+                              ? "border-amber-400 bg-amber-50 text-amber-800"
+                              : "border-slate-200 bg-white text-slate-600 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
+                            }`}
+                        >
+                          {isSelected ? "✓" : "+"} {suggestion}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <textarea
+                    required
+                    rows={4}
+                    maxLength={1000}
+                    value={reviewComment}
+                    onChange={(e) => {
+                      setReviewComment(e.target.value);
+                      setSelectedSuggestions([]);
+                    }}
+                    placeholder="Tell us about your installation quality, technician behaviour and overall experience..."
+                    className="mt-3 w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 outline-none transition focus:border-amber-400 focus:ring-4 focus:ring-amber-100"
+                  />
+
+                  <p className="mt-1 text-right text-xs text-slate-400">
+                    {reviewComment.length}/1000
+                  </p>
+                </div>
+
+                {/* Error */}
+                {reviewError && (
+                  <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                    {reviewError}
+                  </p>
+                )}
+
+                {/* Success */}
+                {reviewSuccess && (
+                  <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+                    {reviewSuccess}
+                  </p>
+                )}
+
+                {/* Approval Notice */}
+                <div className="rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">
+                  Your review will be submitted for approval before it appears publicly on SecureCam.
+                </div>
+
+                {/* Submit */}
+                <button
+                  type="submit"
+                  disabled={reviewSubmitting || Boolean(reviewSuccess)}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-3.5 text-sm font-extrabold text-white transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {reviewSubmitting ? (
+                    <>
+                      <RefreshCw size={16} className="animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <Send size={16} />
+                      Submit Review
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

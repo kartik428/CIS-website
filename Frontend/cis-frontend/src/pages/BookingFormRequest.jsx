@@ -150,29 +150,21 @@ const BookingFormRequest = () => {
         pincode: formData.pincode.trim(),
         preferredDate: formData.preferredDate,
         preferredSlot: formData.preferredSlot,
+
         packageId: selectedPackage?._id || null,
+
+        installationType: formData.installationType,
+        message: formData.message.trim(),
 
         quotation: {
           items: selectedPackage
             ? []
             : quotationItems.map((item) => ({
-                productId: item.productId || item._id,
-                quantity: Number(item.quantity),
-                unit: item.unit || "",
-              })),
+              productId: item.productId || item._id,
+              quantity: Number(item.quantity),
+              unit: item.unit || "",
+            })),
         },
-
-        customerNote: [
-          `Installation Type: ${formData.installationType}`,
-          selectedPackage?.name
-            ? `Selected Package: ${selectedPackage.name}`
-            : "",
-          formData.message
-            ? `Additional Requirements: ${formData.message}`
-            : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
       };
 
       const response = await axios.post(
@@ -202,8 +194,8 @@ const BookingFormRequest = () => {
 
       setAuthError(
         err.response?.data?.message ||
-          err.message ||
-          "Unable to create booking. Please try again."
+        err.message ||
+        "Unable to create booking. Please try again."
       );
     } finally {
       setLoading(false);
@@ -307,7 +299,7 @@ const BookingFormRequest = () => {
 
             setError(
               err.response?.data?.message ||
-                "Payment verification could not be completed. Please contact support before making another payment."
+              "Payment verification could not be completed. Please contact support before making another payment."
             );
           } finally {
             setPaymentLoading(false);
@@ -340,8 +332,8 @@ const BookingFormRequest = () => {
 
       setError(
         err.response?.data?.message ||
-          err.message ||
-          "Unable to start payment. Please try again."
+        err.message ||
+        "Unable to start payment. Please try again."
       );
 
       setPaymentLoading(false);
@@ -362,15 +354,15 @@ const BookingFormRequest = () => {
       const payload =
         authMode === "signup"
           ? {
-              name: formData.name.trim(),
-              email: authEmail.trim(),
-              password: authPassword,
-              phone: formData.phone.trim(),
-            }
+            name: formData.name.trim(),
+            email: authEmail.trim(),
+            password: authPassword,
+            phone: formData.phone.trim(),
+          }
           : {
-              email: authEmail.trim(),
-              password: authPassword,
-            };
+            email: authEmail.trim(),
+            password: authPassword,
+          };
 
       const response = await axios.post(endpoint, payload);
 
@@ -390,8 +382,8 @@ const BookingFormRequest = () => {
 
       setAuthError(
         err.response?.data?.message ||
-          err.message ||
-          "Authentication failed. Please try again."
+        err.message ||
+        "Authentication failed. Please try again."
       );
     } finally {
       setAuthLoading(false);
@@ -417,17 +409,17 @@ const BookingFormRequest = () => {
   const cameraCount = selectedPackage
     ? Number(selectedPackage.cameras || 0)
     : quotationItems.reduce((count, item) => {
-        const category =
-          typeof item.category === "string"
-            ? item.category
-            : item.category?.slug || item.category?.title || "";
+      const category =
+        typeof item.category === "string"
+          ? item.category
+          : item.category?.slug || item.category?.title || "";
 
-        const isCamera = ["camera", "cameras"].includes(
-          category.toLowerCase()
-        );
+      const isCamera = ["camera", "cameras"].includes(
+        category.toLowerCase()
+      );
 
-        return count + (isCamera ? Number(item.quantity || 0) : 0);
-      }, 0);
+      return count + (isCamera ? Number(item.quantity || 0) : 0);
+    }, 0);
 
   const estimatedInstallation = cameraCount * INSTALLATION_RATE;
   const estimatedPayable = packageAmount + estimatedInstallation;

@@ -30,6 +30,8 @@ import Finance from "./pages/Finance";
 import Employees from "./pages/Employees";
 import Roles from "./pages/Roles";
 import PaymentHistory from "./pages/PaymentHistory";
+import BookingDetails from "./pages/BookingDetails";
+import Reviews from "./pages/Reviews";
 
 // Super Admin only route
 const SuperAdminRoute = () => {
@@ -81,8 +83,8 @@ const App = () => {
               {/* Operations */}
               <Route element={<PermissionRoute permission="bookings.view" />}>
                 <Route path="bookings" element={<Bookings />} />
+                <Route path="bookings/:id" element={<BookingDetails />} />
               </Route>
-
               <Route element={<PermissionRoute permission="enquiries.view" />}>
                 <Route path="enquiries" element={<Enquiry />} />
               </Route>
@@ -91,6 +93,11 @@ const App = () => {
               <Route element={<PermissionRoute permission="finance.view" />}>
                 <Route path="finance" element={<Finance />} />
                 <Route path="finance/payments" element={<PaymentHistory />} />
+              </Route>
+
+              {/* Reviews */}
+              <Route element={<PermissionRoute permission="reviews.view" />}>
+                <Route path="reviews" element={<Reviews />} />
               </Route>
 
               {/* Users */}

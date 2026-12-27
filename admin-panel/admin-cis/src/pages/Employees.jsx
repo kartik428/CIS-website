@@ -34,6 +34,7 @@ const Employees = () => {
   const [saving, setSaving] = useState(false);
 
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
   const [showModal, setShowModal] = useState(false);
@@ -63,7 +64,7 @@ const Employees = () => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Failed to load employee data."
+        "Failed to load employee data."
       );
     } finally {
       setLoading(false);
@@ -91,14 +92,19 @@ const Employees = () => {
         employee.email?.toLowerCase().includes(search.toLowerCase()) ||
         employee.role?.name?.toLowerCase().includes(search.toLowerCase());
 
+      const matchesRole =
+        roleFilter === "all" ||
+        employee.role?._id === roleFilter;
+
       const matchesStatus =
         statusFilter === "all" ||
         (statusFilter === "active" && employee.isActive) ||
         (statusFilter === "inactive" && !employee.isActive);
 
-      return matchesSearch && matchesStatus;
+      return matchesSearch && matchesRole && matchesStatus;
     });
-  }, [employees, search, statusFilter]);
+  }, [employees, search, roleFilter, statusFilter]);
+
 
   // Open create modal
   const openCreateModal = () => {
@@ -177,7 +183,7 @@ const Employees = () => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Something went wrong. Please try again."
+        "Something went wrong. Please try again."
       );
     } finally {
       setSaving(false);
@@ -205,7 +211,7 @@ const Employees = () => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Failed to deactivate employee."
+        "Failed to deactivate employee."
       );
     }
   };
@@ -225,7 +231,7 @@ const Employees = () => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Failed to activate employee."
+        "Failed to activate employee."
       );
     }
   };
@@ -365,6 +371,18 @@ const Employees = () => {
                 />
               </div>
 
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="px-3 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-700 outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 bg-white"
+              >
+                <option value="all">All Roles</option>
+                {roles.map((role) => (
+                  <option key={role._id} value={role._id}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
               {/* Status Filter */}
               <select
                 value={statusFilter}
@@ -467,18 +485,16 @@ const Employees = () => {
                     {/* Status */}
                     <td className="px-5 py-4">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-                          employee.isActive
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${employee.isActive
                             ? "bg-green-50 text-green-700"
                             : "bg-slate-100 text-slate-600"
-                        }`}
+                          }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            employee.isActive
+                          className={`w-1.5 h-1.5 rounded-full ${employee.isActive
                               ? "bg-green-600"
                               : "bg-slate-400"
-                          }`}
+                            }`}
                         />
                         {employee.isActive ? "Active" : "Inactive"}
                       </span>

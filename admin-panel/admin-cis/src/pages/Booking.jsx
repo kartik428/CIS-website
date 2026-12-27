@@ -1,5 +1,6 @@
+
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   Phone,
@@ -15,16 +16,12 @@ import {
   X,
   CheckCircle2,
   XCircle,
-  IndianRupee,
-  FileText,
   UserRound,
-  Hash,
   ChevronRight,
+  FileText,
 } from "lucide-react";
 
 import api from "@/lib/api";
-
-const API_URL = import.meta.env.VITE_API_URL;
 
 const STATUSES = [
   "new",
@@ -65,13 +62,14 @@ const formatCurrency = (amount) =>
   `₹${Number(amount || 0).toLocaleString("en-IN")}`;
 
 const Bookings = () => {
+  const navigate = useNavigate();
+
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [updatingId, setUpdatingId] = useState(null);
-  const [selectedQuotation, setSelectedQuotation] = useState(null);
 
   const getHeaders = () => {
     const token = localStorage.getItem("adminToken");
@@ -91,7 +89,6 @@ const Bookings = () => {
       });
 
       setBookings(response.data.bookings || []);
-      console.log("Fetched bookings:", response.data.bookings);
     } catch (err) {
       setError(
         err.response?.data?.message || "Unable to load bookings."
@@ -109,8 +106,8 @@ const Bookings = () => {
     try {
       setUpdatingId(bookingId);
 
-      const response = await axios.patch(
-        `${API_URL}/bookings/${bookingId}/status`,
+      const response = await api.patch(
+        `/bookings/${bookingId}/status`,
         { status },
         { headers: getHeaders() }
       );
@@ -123,11 +120,9 @@ const Bookings = () => {
         )
       );
     } catch (err) {
-      console.error("Status update error:", err.response?.data || err);
-
       alert(
         err.response?.data?.message ||
-          "Could not update booking status."
+        "Could not update booking status."
       );
     } finally {
       setUpdatingId(null);
@@ -226,13 +221,9 @@ const Bookings = () => {
         <button
           type="button"
           onClick={fetchBookings}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
         >
-          <RefreshCw
-            size={15}
-            className={loading ? "animate-spin" : ""}
-          />
+          <RefreshCw size={15} />
           Refresh
         </button>
       </div>
@@ -248,7 +239,7 @@ const Bookings = () => {
           <button
             type="button"
             onClick={() => setError("")}
-            className="rounded-md p-1 transition hover:bg-red-100"
+            className="rounded-md p-1 hover:bg-red-100"
           >
             <X size={15} />
           </button>
@@ -308,7 +299,7 @@ const Bookings = () => {
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-9 text-sm text-slate-700 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-9 text-sm text-slate-700 outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
             >
               <option value="all">All Statuses</option>
 
@@ -405,17 +396,16 @@ const Bookings = () => {
                   </div>
 
                   <span
-                    className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold ${
-                      statusColors[booking.status] ||
+                    className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold ${statusColors[booking.status] ||
                       "bg-slate-100 text-slate-700"
-                    }`}
+                      }`}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-current" />
                     {formatStatus(booking.status)}
                   </span>
                 </div>
 
-                {/* Booking Details */}
+                {/* Booking Summary */}
                 <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-3">
 
                   {/* Customer */}
@@ -426,7 +416,7 @@ const Bookings = () => {
                       </div>
 
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                        Customer Details
+                        Customer
                       </h4>
                     </div>
 
@@ -436,15 +426,11 @@ const Bookings = () => {
 
                     <div className="mt-3 space-y-3">
                       <DetailRow icon={Phone}>
-                        {customer.phone ||
-                          booking.customerPhone ||
-                          "Not available"}
+                        {customer.phone || booking.customerPhone || "Not available"}
                       </DetailRow>
 
                       <DetailRow icon={Mail}>
-                        {customer.email ||
-                          booking.customerEmail ||
-                          "Not available"}
+                        {customer.email || booking.customerEmail || "Not available"}
                       </DetailRow>
                     </div>
                   </div>
@@ -457,7 +443,7 @@ const Bookings = () => {
                       </div>
 
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                        Booking Details
+                        Booking Information
                       </h4>
                     </div>
 
@@ -476,7 +462,7 @@ const Bookings = () => {
                     </div>
                   </div>
 
-                  {/* Quotation */}
+                  {/* Quotation Summary */}
                   <div>
                     <div className="mb-4 flex items-center gap-2">
                       <div className="rounded-lg bg-slate-100 p-2 text-slate-600">
@@ -484,7 +470,7 @@ const Bookings = () => {
                       </div>
 
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                        Quotation Details
+                        Quotation
                       </h4>
                     </div>
 
@@ -508,168 +494,90 @@ const Bookings = () => {
                           {formatCurrency(quotation.estimatedTotal)}
                         </p>
                       </div>
-
-                      {quotation.items?.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedQuotation(quotation)}
-                          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
-                        >
-                          <Eye size={14} />
-                          View Quotation
-                        </button>
-                      )}
                     </div>
                   </div>
                 </div>
 
-                {/* Status Update */}
+                {/* Installation and Message Summary */}
+                <div className="grid grid-cols-1 gap-4 border-t border-slate-100 px-5 py-4 md:grid-cols-2">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Installation Type
+                    </p>
+
+                    <p className="mt-2 text-sm font-semibold text-slate-700">
+                      {booking.installationType || "Not specified"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Customer Message
+                    </p>
+
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">
+                      {booking.message || "No additional message"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Actions */}
                 <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-xs font-bold text-slate-700">
                       Update Booking Status
                     </p>
+
                     <p className="mt-0.5 text-[11px] text-slate-400">
                       Change the current booking progress.
                     </p>
                   </div>
 
-                  <div className="relative sm:w-56">
-                    <select
-                      value={booking.status}
-                      disabled={updatingId === booking._id}
-                      onChange={(e) =>
-                        updateStatus(booking._id, e.target.value)
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(`/dashboard/bookings/${booking._id}`)
                       }
-                      className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-9 text-xs font-semibold text-slate-700 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100 disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800"
                     >
-                      {STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {formatStatus(status)}
-                        </option>
-                      ))}
-                    </select>
+                      <Eye size={15} />
+                      View Details
+                    </button>
 
-                    {updatingId === booking._id ? (
-                      <RefreshCw
-                        size={14}
-                        className="absolute right-3 top-1/2 animate-spin -translate-y-1/2 text-amber-600"
-                      />
-                    ) : (
-                      <ChevronDown
-                        size={15}
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                      />
-                    )}
+                    <div className="relative sm:w-52">
+                      <select
+                        value={booking.status}
+                        disabled={updatingId === booking._id}
+                        onChange={(e) =>
+                          updateStatus(booking._id, e.target.value)
+                        }
+                        className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-9 text-xs font-semibold text-slate-700 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100 disabled:opacity-50"
+                      >
+                        {STATUSES.map((status) => (
+                          <option key={status} value={status}>
+                            {formatStatus(status)}
+                          </option>
+                        ))}
+                      </select>
+
+                      {updatingId === booking._id ? (
+                        <RefreshCw
+                          size={14}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-amber-600"
+                        />
+                      ) : (
+                        <ChevronDown
+                          size={15}
+                          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* Quotation Modal */}
-      {selectedQuotation && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[2px]"
-          onClick={() => setSelectedQuotation(null)}
-        >
-          <div
-            className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-xl bg-amber-50 p-2.5 text-amber-700">
-                  <FileText size={19} />
-                </div>
-
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Quotation Details
-                  </h3>
-
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    {selectedQuotation.items.length} products selected
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedQuotation(null)}
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X size={19} />
-              </button>
-            </div>
-
-            {/* Products */}
-            <div className="max-h-[55vh] overflow-y-auto px-5">
-              {selectedQuotation.items.map((item, index) => (
-                <div
-                  key={item.productId || index}
-                  className="flex items-center justify-between gap-4 border-b border-slate-100 py-4 last:border-0"
-                >
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-600">
-                      {index + 1}
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-800">
-                        {item.name}
-                      </p>
-
-                      <p className="mt-1 text-xs text-slate-400">
-                        Quantity: {item.quantity}
-                        {item.unit ? ` ${item.unit}` : ""}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 text-right">
-                    <p className="text-sm font-bold text-slate-800">
-                      {formatCurrency(item.subtotal)}
-                    </p>
-
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      {formatCurrency(item.price)} / unit
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-bold text-slate-800">
-                    Estimated Total
-                  </p>
-
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Final price subject to confirmation
-                  </p>
-                </div>
-
-                <p className="text-xl font-bold text-slate-900">
-                  {formatCurrency(selectedQuotation.estimatedTotal)}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedQuotation(null)}
-                className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
-              >
-                Close
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </div>

@@ -9,8 +9,33 @@ import {
     ShoppingCart,
     ClipboardList,
     LogIn,
+    Bell,
+    CheckCheck,
+    ChevronRight,
 } from "lucide-react";
 import { getCartItems } from "../utils/cart";
+
+function formatNotificationDate(date) {
+    if (!date) return "";
+
+    const notificationDate = new Date(date);
+    const now = new Date();
+    const diff = now - notificationDate;
+
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    if (days < 7) return `${days}d ago`;
+
+    return notificationDate.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+    });
+}
 
 function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -20,6 +45,14 @@ function Navbar() {
         !!localStorage.getItem("userToken")
     );
 
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [notifications, setNotifications] = useState([]);
+    const [notificationOpen, setNotificationOpen] = useState(false);
+    const [notificationLoading, setNotificationLoading] = useState(false);
+    const [markingAllRead, setMarkingAllRead] = useState(false);
+
+    const API_URL = import.meta.env.VITE_API_URL;
+
     const links = [
         ["Home", "#home"],
         ["Products", "#products"],
@@ -28,15 +61,167 @@ function Navbar() {
         ["Contact", "#contact"],
     ];
 
-    const API_URL = import.meta.env.VITE_API_URL;
+    const getToken = () => localStorage.getItem("userToken");
 
     const handleLogout = () => {
         setIsLoggedIn(false);
         setBookingCount(0);
+        setUnreadCount(0);
+        setNotifications([]);
+        setNotificationOpen(false);
         setMenuOpen(false);
 
         localStorage.removeItem("userToken");
         window.dispatchEvent(new Event("userLogout"));
+    };
+
+    // Fetch unread notification count
+    const fetchUnreadCount = async () => {
+        const token = getToken();
+
+        if (!token) {
+            setUnreadCount(0);
+            setNotifications([]);
+            return;
+        }
+
+        try {
+            const response = await fetch(
+                `${API_URL}/notifications/unread-count`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+            setUnreadCount(data.unreadCount || 0);
+        } catch (error) {
+            console.error("Unread notification count error:", error);
+        }
+    };
+
+    // Fetch latest notifications
+    const fetchNotifications = async () => {
+        const token = getToken();
+
+        if (!token) {
+            setNotifications([]);
+            setUnreadCount(0);
+            return;
+        }
+
+        setNotificationLoading(true);
+
+        try {
+            const response = await fetch(
+                `${API_URL}/notifications?limit=5`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to fetch notifications");
+            }
+
+            const data = await response.json();
+
+            setNotifications(data.notifications || []);
+            setUnreadCount(data.unreadCount || 0);
+        } catch (error) {
+            console.error("Notifications fetch error:", error);
+        } finally {
+            setNotificationLoading(false);
+        }
+    };
+
+    // Mark one notification as read
+    const handleMarkAsRead = async (notificationId) => {
+        const token = getToken();
+
+        if (!token) return;
+
+        try {
+            const response = await fetch(
+                `${API_URL}/notifications/${notificationId}/read`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to mark notification as read");
+            }
+
+            setNotifications((previous) =>
+                previous.map((notification) =>
+                    notification._id === notificationId
+                        ? { ...notification, isRead: true }
+                        : notification
+                )
+            );
+
+            await fetchUnreadCount();
+        } catch (error) {
+            console.error("Mark notification as read error:", error);
+        }
+    };
+
+    // Mark all notifications as read
+    const handleMarkAllAsRead = async () => {
+        const token = getToken();
+
+        if (!token || unreadCount === 0) return;
+
+        setMarkingAllRead(true);
+
+        try {
+            const response = await fetch(
+                `${API_URL}/notifications/read-all`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to mark all notifications as read");
+            }
+
+            setNotifications((previous) =>
+                previous.map((notification) => ({
+                    ...notification,
+                    isRead: true,
+                }))
+            );
+
+            setUnreadCount(0);
+        } catch (error) {
+            console.error("Mark all notifications error:", error);
+        } finally {
+            setMarkingAllRead(false);
+        }
+    };
+
+    // Handle notification click
+    const handleNotificationClick = async (notification) => {
+        if (!notification.isRead) {
+            await handleMarkAsRead(notification._id);
+        }
+
+        setNotificationOpen(false);
+        setMenuOpen(false);
     };
 
     // Cart count
@@ -62,7 +247,7 @@ function Navbar() {
     // Login status
     useEffect(() => {
         const checkLogin = () => {
-            setIsLoggedIn(!!localStorage.getItem("userToken"));
+            setIsLoggedIn(!!getToken());
         };
 
         checkLogin();
@@ -81,7 +266,7 @@ function Navbar() {
     // Booking count
     useEffect(() => {
         const updateBookingCount = async () => {
-            const token = localStorage.getItem("userToken");
+            const token = getToken();
 
             if (!token) {
                 setBookingCount(0);
@@ -90,7 +275,7 @@ function Navbar() {
 
             try {
                 const response = await fetch(
-                    `${import.meta.env.VITE_API_URL}/bookings/my-bookings`,
+                    `${API_URL}/bookings/my-bookings`,
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,
@@ -111,9 +296,7 @@ function Navbar() {
                 }
 
                 const data = await response.json();
-                const bookings = data.bookings || [];
-
-                setBookingCount(bookings.length);
+                setBookingCount((data.bookings || []).length);
             } catch (error) {
                 console.error("Booking count error:", error);
             }
@@ -133,6 +316,168 @@ function Navbar() {
             window.removeEventListener("focus", updateBookingCount);
         };
     }, []);
+
+    // Notification count
+    useEffect(() => {
+        fetchUnreadCount();
+
+        window.addEventListener("userLogin", fetchUnreadCount);
+        window.addEventListener("userLogout", fetchUnreadCount);
+        window.addEventListener("focus", fetchUnreadCount);
+        window.addEventListener("notificationUpdated", fetchUnreadCount);
+
+        return () => {
+            window.removeEventListener("userLogin", fetchUnreadCount);
+            window.removeEventListener("userLogout", fetchUnreadCount);
+            window.removeEventListener("focus", fetchUnreadCount);
+            window.removeEventListener("notificationUpdated", fetchUnreadCount);
+        };
+    }, []);
+
+    // Load notifications when dropdown opens
+    useEffect(() => {
+        if (notificationOpen && isLoggedIn) {
+            fetchNotifications();
+        }
+    }, [notificationOpen, isLoggedIn]);
+
+    // Notification bell and dropdown
+    const NotificationButton = () => (
+        <div className="relative">
+            <button
+                type="button"
+                onClick={() => {
+                    setNotificationOpen((previous) => !previous);
+                    setMenuOpen(false);
+                }}
+                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#e8e1d4] bg-white text-[#393c33] transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
+                aria-label="Notifications"
+                aria-expanded={notificationOpen}
+            >
+                <Bell size={19} />
+
+                {unreadCount > 0 && (
+                    <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-[#fbfaf6]">
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                )}
+            </button>
+
+            {notificationOpen && (
+                <>
+                    <button
+                        type="button"
+                        className="fixed inset-0 z-40 cursor-default"
+                        aria-label="Close notifications"
+                        onClick={() => setNotificationOpen(false)}
+                    />
+
+                    <div className="absolute right-0 top-14 z-50 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[#eee8dc] bg-white shadow-2xl shadow-black/10">
+                        {/* Header */}
+                        <div className="flex items-center justify-between border-b border-[#f0ece4] px-4 py-4">
+                            <div>
+                                <h3 className="text-sm font-bold text-[#24271f]">
+                                    Notifications
+                                </h3>
+                                <p className="mt-0.5 text-xs text-[#898678]">
+                                    {unreadCount > 0
+                                        ? `${unreadCount} unread notifications`
+                                        : "You're all caught up"}
+                                </p>
+                            </div>
+
+                            {unreadCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={handleMarkAllAsRead}
+                                    disabled={markingAllRead}
+                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 transition hover:text-amber-900 disabled:opacity-50"
+                                >
+                                    <CheckCheck size={15} />
+                                    {markingAllRead ? "Please wait..." : "Read all"}
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Notification list */}
+                        <div className="max-h-[380px] overflow-y-auto">
+                            {notificationLoading ? (
+                                <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
+                                    <p className="text-xs text-[#898678]">
+                                        Loading notifications...
+                                    </p>
+                                </div>
+                            ) : notifications.length === 0 ? (
+                                <div className="flex flex-col items-center px-5 py-10 text-center">
+                                    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                                        <Bell size={22} />
+                                    </div>
+                                    <p className="text-sm font-bold text-[#34372f]">
+                                        No notifications yet
+                                    </p>
+                                    <p className="mt-1 text-xs text-[#898678]">
+                                        We'll let you know when something important happens.
+                                    </p>
+                                </div>
+                            ) : (
+                                notifications.map((notification) => (
+                                    <Link
+                                        key={notification._id}
+                                        to={notification.actionUrl || "/notifications"}
+                                        onClick={() =>
+                                            handleNotificationClick(notification)
+                                        }
+                                        className={`flex gap-3 border-b border-[#f5f1e9] px-4 py-3.5 transition hover:bg-amber-50/60 ${
+                                            !notification.isRead
+                                                ? "bg-amber-50/40"
+                                                : "bg-white"
+                                        }`}
+                                    >
+                                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                                            <Bell size={17} />
+                                        </div>
+
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <p className="text-[13px] font-bold text-[#34372f]">
+                                                    {notification.title}
+                                                </p>
+
+                                                {!notification.isRead && (
+                                                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-500" />
+                                                )}
+                                            </div>
+
+                                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#77786e]">
+                                                {notification.message}
+                                            </p>
+
+                                            <p className="mt-1.5 text-[10px] font-medium text-[#a19a8b]">
+                                                {formatNotificationDate(
+                                                    notification.createdAt
+                                                )}
+                                            </p>
+                                        </div>
+                                    </Link>
+                                ))
+                            )}
+                        </div>
+
+                        {/* Footer */}
+                        <Link
+                            to="/notifications"
+                            onClick={() => setNotificationOpen(false)}
+                            className="flex items-center justify-center gap-1 border-t border-[#f0ece4] px-4 py-3 text-xs font-bold text-amber-700 transition hover:bg-amber-50"
+                        >
+                            View all notifications
+                            <ChevronRight size={15} />
+                        </Link>
+                    </div>
+                </>
+            )}
+        </div>
+    );
 
     // Login / My Bookings button
     const AccountButton = () => (
@@ -210,6 +555,8 @@ function Navbar() {
                 <div className="hidden items-center gap-3 lg:flex">
                     <AccountButton />
 
+                    {isLoggedIn && <NotificationButton />}
+
                     <Link
                         to="/quotation-cart"
                         className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-[#e8e1d4] bg-white text-[#393c33] transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
@@ -235,6 +582,8 @@ function Navbar() {
 
                 {/* Mobile Actions */}
                 <div className="flex items-center gap-2.5 lg:hidden">
+                    {isLoggedIn && <NotificationButton />}
+
                     <Link
                         to="/quotation-cart"
                         className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#e8e1d4] bg-white text-[#393c33] transition hover:bg-amber-50"

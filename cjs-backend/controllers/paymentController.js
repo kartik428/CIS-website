@@ -3,6 +3,7 @@ import crypto from "crypto";
 import razorpayInstance from "../config/razorpay.js";
 import Booking from "../models/bookingModel.js";
 import Transaction from "../models/transactionModel.js";
+import Notification from "../models/notificationModel.js";
 
 const getBookingTotal = (booking) => {
   let productOrPackageAmount = 0;
@@ -15,13 +16,34 @@ const getBookingTotal = (booking) => {
     productOrPackageAmount = Number(
       booking.quotation?.estimatedTotal || 0
     );
-  } 
+  }
 
   const installationCharges = Number(
     booking.installation?.charges || 0
   );
 
   return productOrPackageAmount + installationCharges;
+};
+
+// Create payment notification
+const sendPaymentNotification = async ({
+  user,
+  booking,
+  amount,
+}) => {
+  try {
+    await Notification.create({
+      user,
+      title: "Payment Successful",
+      message: `Your payment of ₹${amount.toLocaleString("en-IN")} for booking ${booking.bookingId || booking._id} was completed successfully.`,
+      type: "payment",
+      relatedBooking: booking._id,
+      actionUrl: "/my-bookings",
+    });
+  } catch (error) {
+    // Notification failure should not affect successful payment
+    console.error("Payment notification error:", error);
+  }
 };
 
 // Create Razorpay order
@@ -91,7 +113,6 @@ export const createRazorpayOrder = async (req, res) => {
         message: "Payment has already been recorded",
       });
     }
-    
 
     const totalAmount = getBookingTotal(booking);
 
@@ -206,7 +227,7 @@ export const verifyRazorpayPayment = async (req, res) => {
       });
     }
 
-    // Verify signature
+    // Verify Razorpay signature
     const generatedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
@@ -286,7 +307,7 @@ export const verifyRazorpayPayment = async (req, res) => {
       });
     }
 
-    // Save transaction in existing Finance Dashboard collection
+    // Save transaction in Finance Dashboard collection
     await Transaction.create({
       booking: booking._id,
       bookingId: booking.bookingId,
@@ -297,8 +318,16 @@ export const verifyRazorpayPayment = async (req, res) => {
       transactionReference: razorpay_payment_id,
     });
 
+    // Update booking payment status
     booking.paymentStatus = "paid";
     await booking.save();
+
+    // Create customer notification after successful verification
+    await sendPaymentNotification({
+      user: req.user._id,
+      booking,
+      amount: payment.amount / 100,
+    });
 
     return res.status(200).json({
       success: true,

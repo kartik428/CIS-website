@@ -157,6 +157,20 @@ const bookingSchema = new mongoose.Schema(
       ],
     },
 
+    // New separate fields
+    installationType: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    message: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    // Keep for compatibility with older bookings
     customerNote: {
       type: String,
       default: "",

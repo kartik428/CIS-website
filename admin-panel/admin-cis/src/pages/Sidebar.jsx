@@ -19,6 +19,7 @@ import {
   CalendarCheck,
   FolderTree,
   Menu,
+  Star,
 } from "lucide-react";
 
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -67,7 +68,18 @@ const menuGroups = [
     items: [
       { name: "Users", path: "/dashboard/users", icon: User, permission: "users.view" },
       { name: "Roles & Permissions", path: "/dashboard/roles", icon: ShieldCheck, permission: "roles.view" },
-      { name: "Employees", path: "/dashboard/employees", icon: Users, superAdminOnly: true },
+      { name: "Employees", path: "/dashboard/employees", icon: Users, permission: "employees.view" },
+    ],
+  },
+  {
+    title: "Reviews Management",
+    items: [
+      {
+        name: "Reviews",
+        path: "/dashboard/reviews",
+        icon: Star,
+        permission: "reviews.view",
+      },
     ],
   },
   {
@@ -154,8 +166,8 @@ const Sidebar = ({ open, onClose, collapsed, onToggleCollapse }) => {
       <div
         onClick={onClose}
         className={`fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${open
-            ? "pointer-events-auto opacity-100"
-            : "pointer-events-none opacity-0"
+          ? "pointer-events-auto opacity-100"
+          : "pointer-events-none opacity-0"
           }`}
       />
 
@@ -256,8 +268,8 @@ const Sidebar = ({ open, onClose, collapsed, onToggleCollapse }) => {
                           }}
                           title={collapsed ? item.name : undefined}
                           className={`group flex w-full items-center rounded-xl py-2.5 text-[13px] font-medium transition-all duration-150 ${collapsed
-                              ? "justify-center px-0"
-                              : "gap-3 px-3 text-left"
+                            ? "justify-center px-0"
+                            : "gap-3 px-3 text-left"
                             } ${childActive
                               ? "bg-white/[0.04] text-amber-400"
                               : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
@@ -266,8 +278,8 @@ const Sidebar = ({ open, onClose, collapsed, onToggleCollapse }) => {
                           <Icon
                             size={18}
                             className={`shrink-0 ${childActive
-                                ? "text-amber-400"
-                                : "text-slate-500 group-hover:text-slate-200"
+                              ? "text-amber-400"
+                              : "text-slate-500 group-hover:text-slate-200"
                               }`}
                           />
 
@@ -302,8 +314,8 @@ const Sidebar = ({ open, onClose, collapsed, onToggleCollapse }) => {
                                   <>
                                     <span
                                       className={`h-1.5 w-1.5 rounded-full ${isActive
-                                          ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]"
-                                          : "bg-slate-600"
+                                        ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]"
+                                        : "bg-slate-600"
                                         }`}
                                     />
                                     <span className="truncate">{child.name}</span>
@@ -343,8 +355,8 @@ const Sidebar = ({ open, onClose, collapsed, onToggleCollapse }) => {
                           <Icon
                             size={18}
                             className={`shrink-0 ${isActive
-                                ? "text-amber-400"
-                                : "text-slate-500 group-hover:text-slate-200"
+                              ? "text-amber-400"
+                              : "text-slate-500 group-hover:text-slate-200"
                               }`}
                           />
 
@@ -368,8 +380,8 @@ const Sidebar = ({ open, onClose, collapsed, onToggleCollapse }) => {
         >
           <div
             className={`flex items-center rounded-xl border border-white/[0.06] bg-white/[0.03] ${collapsed
-                ? "flex-col gap-3 p-2"
-                : "gap-3 p-2.5"
+              ? "flex-col gap-3 p-2"
+              : "gap-3 p-2.5"
               }`}
           >
             <div

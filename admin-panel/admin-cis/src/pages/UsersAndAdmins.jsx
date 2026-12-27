@@ -218,7 +218,7 @@ const UsersAndAdmins = () => {
 
                         <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
                           <ShieldCheck size={12} />
-                          {admin.role?.name || "Admin"}
+                          {admin.role?.name || "SuperAdmin"}
                         </span>
                       </div>
                     </div>

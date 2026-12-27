@@ -2,8 +2,32 @@
 import Booking from "../models/bookingModel.js";
 import Package from "../models/packageModel.js";
 import Product from "../models/productModel.js";
+import Notification from "../models/notificationModel.js";
 
 const INSTALLATION_RATE = 350;
+
+// Helper: Create notification without interrupting the main operation
+const sendBookingNotification = async ({
+  user,
+  title,
+  message,
+  relatedBooking,
+}) => {
+  try {
+    if (!user) return;
+
+    await Notification.create({
+      user,
+      title,
+      message,
+      type: "booking",
+      relatedBooking,
+      actionUrl: "/my-bookings",
+    });
+  } catch (error) {
+    console.error("Booking notification error:", error);
+  }
+};
 
 // Customer creates a booking
 export const createBooking = async (req, res) => {
@@ -18,7 +42,8 @@ export const createBooking = async (req, res) => {
       pincode,
       preferredDate,
       preferredSlot,
-      customerNote,
+      installationType,
+      message,
       packageId,
       quotation,
     } = req.body;
@@ -160,21 +185,28 @@ export const createBooking = async (req, res) => {
       }
     }
 
+    // Calculate installation charges
     const installationCharges =
       cameraCount * INSTALLATION_RATE;
 
+    // Create booking
     const booking = await Booking.create({
       customer: req.user._id,
+
       customerName: customerName.trim(),
       customerEmail: customerEmail.trim(),
       customerPhone: customerPhone.trim(),
+
       serviceAddress: serviceAddress.trim(),
       city: city.trim(),
       state: state.trim(),
       pincode: pincode.trim(),
+
       preferredDate,
       preferredSlot,
-      customerNote: customerNote || "",
+
+      installationType: installationType || "",
+      message: message?.trim() || "",
 
       package: packageDetails,
 
@@ -189,6 +221,14 @@ export const createBooking = async (req, res) => {
       },
 
       paymentStatus: "unpaid",
+    });
+
+    // Notify customer about successful booking creation
+    await sendBookingNotification({
+      user: req.user._id,
+      title: "Booking Received",
+      message: `Your booking ${booking.bookingId || booking._id} has been received successfully. We will contact you soon.`,
+      relatedBooking: booking._id,
     });
 
     const totalAmount = productTotal + installationCharges;
@@ -284,11 +324,8 @@ export const updateBookingStatus = async (req, res) => {
       });
     }
 
-    const booking = await Booking.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true, runValidators: true }
-    );
+    // Fetch existing booking to compare old and new status
+    const booking = await Booking.findById(req.params.id);
 
     if (!booking) {
       return res.status(404).json({
@@ -297,12 +334,44 @@ export const updateBookingStatus = async (req, res) => {
       });
     }
 
+    const previousStatus = booking.status;
+
+    // Update only when the status actually changes
+    if (previousStatus !== status) {
+      booking.status = status;
+      await booking.save();
+
+      const statusLabels = {
+        new: "New",
+        contact_pending: "Contact Pending",
+        contacted: "Contacted",
+        confirmed: "Confirmed",
+        assigned: "Technician Assigned",
+        in_progress: "Installation In Progress",
+        completed: "Completed",
+        cancelled: "Cancelled",
+      };
+
+      // Notify the customer about the status change
+      await sendBookingNotification({
+        user: booking.customer,
+        title: "Booking Status Updated",
+        message: `Your booking ${booking.bookingId || booking._id} status has been updated to ${statusLabels[status]}.`,
+        relatedBooking: booking._id,
+      });
+    }
+
     return res.status(200).json({
       success: true,
-      message: "Booking status updated successfully",
+      message:
+        previousStatus === status
+          ? "Booking status is already up to date"
+          : "Booking status updated successfully",
       booking,
     });
   } catch (error) {
+    console.error("Update booking status error:", error);
+
     return res.status(500).json({
       success: false,
       message: error.message,

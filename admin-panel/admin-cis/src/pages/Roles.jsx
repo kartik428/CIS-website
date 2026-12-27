@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import api from "../lib/api";
 
+
 const permissionGroups = [
   {
     name: "Dashboard",
@@ -75,6 +76,17 @@ const permissionGroups = [
     ],
   },
   {
+    name: "Installations",
+    permissions: [
+      { label: "View", value: "installations.view" },
+      { label: "Create", value: "installations.create" },
+      { label: "Update", value: "installations.update" },
+      { label: "Delete", value: "installations.delete" },
+      { label: "Assign Technician", value: "installations.assign" },
+      { label: "Update Status", value: "installations.status" },
+    ],
+  },
+  {
     name: "Enquiries",
     permissions: [
       { label: "View", value: "enquiries.view" },
@@ -84,12 +96,73 @@ const permissionGroups = [
     ],
   },
   {
+    name: "CRM",
+    permissions: [
+      { label: "View Customers", value: "crm.customers.view" },
+      { label: "Create Customers", value: "crm.customers.create" },
+      { label: "Update Customers", value: "crm.customers.update" },
+      { label: "Delete Customers", value: "crm.customers.delete" },
+      { label: "View Follow-ups", value: "crm.followups.view" },
+      { label: "Create Follow-ups", value: "crm.followups.create" },
+      { label: "Update Follow-ups", value: "crm.followups.update" },
+    ],
+  },
+  {
     name: "Finance",
     permissions: [
-      { label: "View", value: "finance.view" },
-      { label: "Create", value: "finance.create" },
-      { label: "Update", value: "finance.update" },
-      { label: "Delete", value: "finance.delete" },
+      { label: "View Overview", value: "finance.view" },
+      { label: "View Transactions", value: "finance.transactions.view" },
+      { label: "Manage Transactions", value: "finance.transactions.manage" },
+      { label: "View Expenses", value: "finance.expenses.view" },
+      { label: "Manage Expenses", value: "finance.expenses.manage" },
+      { label: "View Reports", value: "finance.reports.view" },
+    ],
+  },
+  {
+    name: "Reviews",
+    permissions: [
+      { label: "View Reviews", value: "reviews.view" },
+      { label: "Approve / Reject", value: "reviews.update" },
+      { label: "Delete Reviews", value: "reviews.delete" },
+    ],
+  },
+  {
+    name: "Employees",
+    permissions: [
+      { label: "View", value: "employees.view" },
+      { label: "Create", value: "employees.create" },
+      { label: "Update", value: "employees.update" },
+      { label: "Delete", value: "employees.delete" },
+    ],
+  },
+  {
+    name: "Attendance",
+    permissions: [
+      { label: "View", value: "attendance.view" },
+      { label: "Mark Attendance", value: "attendance.create" },
+      { label: "Update Attendance", value: "attendance.update" },
+      { label: "Delete Attendance", value: "attendance.delete" },
+    ],
+  },
+  {
+    name: "Leave Management",
+    permissions: [
+      { label: "View All Requests", value: "leaves.view" },
+      { label: "Apply for Leave", value: "leaves.create" },
+      { label: "Update Request", value: "leaves.update" },
+      { label: "Delete Request", value: "leaves.delete" },
+      { label: "Approve Leave", value: "leaves.approve" },
+      { label: "Reject Leave", value: "leaves.reject" },
+    ],
+  },
+  {
+    name: "Payroll",
+    permissions: [
+      { label: "View", value: "payroll.view" },
+      { label: "Create Salary", value: "payroll.create" },
+      { label: "Update Salary", value: "payroll.update" },
+      { label: "Delete Salary", value: "payroll.delete" },
+      { label: "Process Payroll", value: "payroll.process" },
     ],
   },
   {
@@ -120,6 +193,13 @@ const permissionGroups = [
     ],
   },
   {
+    name: "Reports",
+    permissions: [
+      { label: "View Business Reports", value: "reports.view" },
+      { label: "Export Reports", value: "reports.export" },
+    ],
+  },
+  {
     name: "Settings",
     permissions: [{ label: "View", value: "settings.view" }],
   },
@@ -142,6 +222,7 @@ const permissionGroups = [
     ],
   },
 ];
+
 
 const emptyForm = {
   name: "",
@@ -422,11 +503,10 @@ const Roles = () => {
                       </h3>
 
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          role.isActive
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${role.isActive
                             ? "bg-green-50 text-green-700"
                             : "bg-slate-100 text-slate-500"
-                        }`}
+                          }`}
                       >
                         {role.isActive ? "Active" : "Inactive"}
                       </span>
@@ -612,11 +692,10 @@ const Roles = () => {
                     return (
                       <div
                         key={group.name}
-                        className={`p-4 sm:p-5 ${
-                          index !== permissionGroups.length - 1
+                        className={`p-4 sm:p-5 ${index !== permissionGroups.length - 1
                             ? "border-b border-slate-100"
                             : ""
-                        }`}
+                          }`}
                       >
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
@@ -650,11 +729,10 @@ const Roles = () => {
                             return (
                               <label
                                 key={permission.value}
-                                className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${
-                                  checked
+                                className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${checked
                                     ? "border-amber-200 bg-amber-50/70 text-amber-800"
                                     : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                                }`}
+                                  }`}
                               >
                                 <input
                                   type="checkbox"
@@ -703,8 +781,8 @@ const Roles = () => {
                   {saving
                     ? "Saving..."
                     : editingRole
-                    ? "Save Changes"
-                    : "Create Role"}
+                      ? "Save Changes"
+                      : "Create Role"}
                 </button>
               </div>
             </form>

@@ -491,11 +491,10 @@ function Packages() {
                                 return (
                                     <div
                                         key={pkg._id}
-                                        className={`relative flex min-h-[540px] w-[88%] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem] border p-7 shadow-sm transition duration-300 hover:-translate-y-1 sm:w-[65%] lg:w-auto ${cardWidth} ${
-                                            isPopular
+                                        className={`relative flex min-h-[540px] w-[88%] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem] border p-7 shadow-sm transition duration-300 hover:-translate-y-1 sm:w-[65%] lg:w-auto ${cardWidth} ${isPopular
                                                 ? "border-amber-500/50 bg-[#191c16] text-white shadow-xl shadow-amber-950/10"
                                                 : "border-[#e4ded2] bg-white text-[#171916]"
-                                        }`}
+                                            }`}
                                     >
                                         {isPopular && (
                                             <div className="absolute -right-12 top-7 rotate-45 bg-gradient-to-r from-amber-400 to-orange-400 px-14 py-1 text-[9px] font-black uppercase tracking-widest text-[#171916]">
@@ -545,11 +544,10 @@ function Packages() {
 
                                         <Link
                                             to={`/packages/${pkg._id}`}
-                                            className={`mt-8 flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-bold transition ${
-                                                isPopular
+                                            className={`mt-8 flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-bold transition ${isPopular
                                                     ? "bg-gradient-to-r from-amber-400 to-orange-400 text-[#171916] hover:brightness-110"
                                                     : "bg-[#191c16] text-white hover:bg-amber-500 hover:text-[#171916]"
-                                            }`}
+                                                }`}
                                         >
                                             View Package Details <ArrowRight size={16} />
                                         </Link>
@@ -628,10 +626,38 @@ function WhyChooseUs() {
 }
 
 // TESTIMONIALS
+
 function Testimonials() {
+    const [testimonials, setTestimonials] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
+
+    useEffect(() => {
+        const fetchTestimonials = async () => {
+            try {
+                setLoading(true);
+                setError(false);
+
+                const response = await axios.get(`${API_URL}/reviews`);
+
+                const reviews = response.data.reviews || [];
+
+                setTestimonials(reviews);
+            } catch (err) {
+                console.error("Error fetching testimonials:", err);
+                setError(true);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchTestimonials();
+    }, []);
+
     return (
         <section className="relative overflow-hidden border-b border-[#e5dfd1] bg-[#eeece4] px-5 py-20 lg:px-8">
             <div className="absolute -right-24 top-0 h-72 w-72 rounded-full bg-amber-200/30 blur-[100px]" />
+
             <div className="relative mx-auto max-w-7xl">
                 <SectionHeading
                     eyebrow="Customer Feedback"
@@ -639,41 +665,94 @@ function Testimonials() {
                     description="Customer experiences help others make informed decisions about their security setup."
                 />
 
-                <div className="mt-12 grid gap-6 md:grid-cols-3">
-                    {testimonials.map((item, index) => (
-                        <article
-                            key={index}
-                            className="flex flex-col justify-between rounded-[1.7rem] border border-[#dfd9cc] bg-white p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-950/5"
-                        >
-                            <div>
-                                <div className="flex gap-1 text-amber-500">
-                                    {[1, 2, 3, 4, 5].map((star) => (
-                                        <Star key={star} size={15} fill="currentColor" />
-                                    ))}
-                                </div>
-                                <p className="mt-5 text-sm leading-7 text-[#565950]">
-                                    &ldquo;{item.review}&rdquo;
-                                </p>
-                            </div>
-                            <div className="mt-7 flex items-center gap-3 border-t border-[#eee9df] pt-5">
-                                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#191c16] text-sm font-bold text-amber-400">
-                                    {item.name.charAt(0)}
-                                </div>
-                                <div>
-                                    <h3 className="text-sm font-bold text-[#171916]">{item.name}</h3>
-                                    <p className="mt-0.5 text-xs text-[#999487]">{item.location}</p>
-                                </div>
-                            </div>
-                        </article>
-                    ))}
-                </div>
-                <p className="mt-5 text-center text-xs text-[#999487]">
-                    Sample testimonial cards – replace with genuine customer feedback before publishing.
-                </p>
+                {loading ? (
+                    <div className="mt-12 py-16 text-center">
+                        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+                        <p className="mt-4 text-sm text-[#77776d]">
+                            Loading customer reviews...
+                        </p>
+                    </div>
+                ) : error ? (
+                    <div className="mt-12 py-16 text-center">
+                        <p className="text-sm text-[#77776d]">
+                            Unable to load customer reviews right now.
+                        </p>
+                    </div>
+                ) : testimonials.length === 0 ? (
+                    <div className="mt-12 rounded-2xl border border-[#dfd9cc] bg-white px-6 py-14 text-center">
+                        <Star className="mx-auto text-amber-500" size={30} />
+                        <h3 className="mt-4 text-lg font-bold text-[#171916]">
+                            No Reviews Yet
+                        </h3>
+                        <p className="mt-2 text-sm text-[#77776d]">
+                            Customer reviews will appear here once they are approved.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        {testimonials.map((item) => {
+                            const customerName =
+                                item.customer?.name || "Verified Customer";
+
+                            const location =
+                                item.booking?.city || item.location || "";
+
+                            return (
+                                <article
+                                    key={item._id}
+                                    className="flex flex-col justify-between rounded-[1.7rem] border border-[#dfd9cc] bg-white p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-950/5"
+                                >
+                                    <div>
+                                        <div className="flex gap-1 text-amber-500">
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                                <Star
+                                                    key={star}
+                                                    size={15}
+                                                    fill={
+                                                        star <= item.rating
+                                                            ? "currentColor"
+                                                            : "none"
+                                                    }
+                                                />
+                                            ))}
+                                        </div>
+
+                                        <h3 className="mt-5 text-base font-bold text-[#171916]">
+                                            {item.title}
+                                        </h3>
+
+                                        <p className="mt-2 text-sm leading-7 text-[#565950]">
+                                            &ldquo;{item.comment}&rdquo;
+                                        </p>
+                                    </div>
+
+                                    <div className="mt-7 flex items-center gap-3 border-t border-[#eee9df] pt-5">
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#191c16] text-sm font-bold text-amber-400">
+                                            {customerName.charAt(0).toUpperCase()}
+                                        </div>
+
+                                        <div>
+                                            <h3 className="text-sm font-bold text-[#171916]">
+                                                {customerName}
+                                            </h3>
+
+                                            {location && (
+                                                <p className="mt-0.5 text-xs text-[#999487]">
+                                                    {location}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </section>
     );
 }
+
 
 // CONTACT
 function Contact() {
@@ -710,9 +789,9 @@ function Contact() {
 Name: ${form.name}
 Phone: ${form.phone}
 Required Service: ${form.service}
-Details: ${form.message || "Not provided"}`;
+Message: ${form.message || "Not provided"}`;
 
-            const whatsappNumber = "919818504139";
+            const whatsappNumber = "919893166964";
 
             const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
                 whatsappMessage
@@ -737,7 +816,7 @@ Details: ${form.message || "Not provided"}`;
 
             alert(
                 error.response?.data?.message ||
-                    "Unable to submit enquiry. Please try again."
+                "Unable to submit enquiry. Please try again."
             );
         } finally {
             setLoading(false);
