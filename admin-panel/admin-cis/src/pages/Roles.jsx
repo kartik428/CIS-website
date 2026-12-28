@@ -147,7 +147,8 @@ const permissionGroups = [
   {
     name: "Leave Management",
     permissions: [
-      { label: "View All Requests", value: "leaves.view" },
+      { label: "View My Leaves", value: "leaves.view" },
+      { label: "View All Requests", value: "leaves.view_all" },
       { label: "Apply for Leave", value: "leaves.create" },
       { label: "Update Request", value: "leaves.update" },
       { label: "Delete Request", value: "leaves.delete" },
@@ -504,8 +505,8 @@ const Roles = () => {
 
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${role.isActive
-                            ? "bg-green-50 text-green-700"
-                            : "bg-slate-100 text-slate-500"
+                          ? "bg-green-50 text-green-700"
+                          : "bg-slate-100 text-slate-500"
                           }`}
                       >
                         {role.isActive ? "Active" : "Inactive"}
@@ -693,8 +694,8 @@ const Roles = () => {
                       <div
                         key={group.name}
                         className={`p-4 sm:p-5 ${index !== permissionGroups.length - 1
-                            ? "border-b border-slate-100"
-                            : ""
+                          ? "border-b border-slate-100"
+                          : ""
                           }`}
                       >
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -730,8 +731,8 @@ const Roles = () => {
                               <label
                                 key={permission.value}
                                 className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${checked
-                                    ? "border-amber-200 bg-amber-50/70 text-amber-800"
-                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                  ? "border-amber-200 bg-amber-50/70 text-amber-800"
+                                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                                   }`}
                               >
                                 <input

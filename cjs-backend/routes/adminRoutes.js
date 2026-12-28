@@ -1,5 +1,6 @@
 
 import express from "express";
+
 import {
   loginAdmin,
   changeAdminPassword,
@@ -21,6 +22,16 @@ import {
   updateReviewStatus,
   deleteReview,
 } from "../controllers/adminReviewController.js";
+
+import {
+  applyForLeave,
+  getMyLeaves,
+  getMyLeaveBalance,
+  getAllLeaves,
+  approveLeave,
+  rejectLeave,
+  cancelLeave,
+} from "../controllers/leaveController.js";
 
 import permissionMiddleware from "../middleware/permissionMiddleware.js";
 
@@ -61,6 +72,63 @@ router.delete(
   protect,
   permissionMiddleware("reviews.delete"),
   deleteReview
+);
+
+// Leave Management
+
+// Apply for leave
+router.post(
+  "/leaves",
+  protect,
+  permissionMiddleware("leaves.create"),
+  applyForLeave
+);
+
+// View personal leave requests
+router.get(
+  "/leaves/my-leaves",
+  protect,
+  permissionMiddleware("leaves.view"),
+  getMyLeaves
+);
+
+// View personal leave balance
+router.get(
+  "/leaves/my-balance",
+  protect,
+  permissionMiddleware("leaves.view"),
+  getMyLeaveBalance
+);
+
+// View all employee leave requests
+router.get(
+  "/leaves",
+  protect,
+  permissionMiddleware("leaves.view_all"),
+  getAllLeaves
+);
+
+// Approve leave
+router.patch(
+  "/leaves/:id/approve",
+  protect,
+  permissionMiddleware("leaves.approve"),
+  approveLeave
+);
+
+// Reject leave
+router.patch(
+  "/leaves/:id/reject",
+  protect,
+  permissionMiddleware("leaves.reject"),
+  rejectLeave
+);
+
+// Cancel own pending leave
+router.patch(
+  "/leaves/:id/cancel",
+  protect,
+  cancelLeave
 );
 
 // Protected Profile

@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import {
   RefreshCw,
@@ -11,14 +12,19 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+
 import api from "../lib/api";
 
 const USERS_PER_PAGE = 10;
+const ADMINS_PER_PAGE = 8;
 
 const UsersAndAdmins = () => {
   const [admins, setAdmins] = useState([]);
   const [users, setUsers] = useState([]);
+
   const [currentPage, setCurrentPage] = useState(1);
+  const [adminCurrentPage, setAdminCurrentPage] = useState(1);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -34,11 +40,13 @@ const UsersAndAdmins = () => {
 
       setAdmins(adminRes.data.admins || []);
       setUsers(userRes.data.users || []);
+
       setCurrentPage(1);
+      setAdminCurrentPage(1);
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Failed to fetch users and admins."
+        "Failed to fetch users and admins."
       );
     } finally {
       setLoading(false);
@@ -49,7 +57,7 @@ const UsersAndAdmins = () => {
     fetchData();
   }, []);
 
-  // Pagination calculations
+  // Users Pagination
   const totalPages = Math.ceil(users.length / USERS_PER_PAGE);
   const startIndex = (currentPage - 1) * USERS_PER_PAGE;
 
@@ -63,6 +71,29 @@ const UsersAndAdmins = () => {
       setCurrentPage(page);
     }
   };
+
+  // Administrators Pagination
+  const adminTotalPages = Math.ceil(
+    admins.length / ADMINS_PER_PAGE
+  );
+
+  const adminStartIndex =
+    (adminCurrentPage - 1) * ADMINS_PER_PAGE;
+
+  const currentAdmins = admins.slice(
+    adminStartIndex,
+    adminStartIndex + ADMINS_PER_PAGE
+  );
+
+  const goToAdminPage = (page) => {
+    if (page >= 1 && page <= adminTotalPages) {
+      setAdminCurrentPage(page);
+    }
+  };
+
+  useEffect(() => {
+    setAdminCurrentPage(1);
+  }, [admins.length]);
 
   return (
     <div className="min-h-screen bg-[#f8f8f7] p-4 md:p-7 space-y-6">
@@ -172,6 +203,7 @@ const UsersAndAdmins = () => {
               size={26}
               className="mx-auto animate-spin text-slate-500"
             />
+
             <p className="mt-3 text-sm text-slate-500">
               Loading users and admins...
             </p>
@@ -181,6 +213,7 @@ const UsersAndAdmins = () => {
 
       {!loading && !error && (
         <>
+
           {/* Administrators */}
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -199,69 +232,102 @@ const UsersAndAdmins = () => {
               </span>
             </div>
 
-            {admins.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {admins.map((admin) => (
-                  <div
-                    key={admin._id}
-                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-lg font-bold text-amber-700">
-                        {admin.name?.charAt(0)?.toUpperCase() || "A"}
-                      </div>
+            {/* Admin Pagination */}
+            {adminTotalPages > 1 && (
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  onClick={() =>
+                    goToAdminPage(adminCurrentPage - 1)
+                  }
+                  disabled={adminCurrentPage === 1}
+                  aria-label="Previous administrators"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-200 text-slate-900 shadow-sm transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft size={23} />
+                </button>
 
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-bold text-slate-900">
-                          {admin.name}
-                        </h3>
-
-                        <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
-                          <ShieldCheck size={12} />
-                          {admin.role?.name || "SuperAdmin"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
-                      <div className="flex items-center gap-3 text-sm text-slate-600">
-                        <Mail
-                          size={15}
-                          className="shrink-0 text-slate-400"
-                        />
-                        <span className="truncate">{admin.email}</span>
-                      </div>
-
-                      <div className="flex items-center gap-3 text-sm text-slate-500">
-                        <CalendarDays
-                          size={15}
-                          className="shrink-0 text-slate-400"
-                        />
-                        <span>
-                          Joined:{" "}
-                          {admin.createdAt
-                            ? new Date(admin.createdAt).toLocaleDateString(
-                                "en-IN"
-                              )
-                            : "N/A"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                <button
+                  onClick={() =>
+                    goToAdminPage(adminCurrentPage + 1)
+                  }
+                  disabled={adminCurrentPage === adminTotalPages}
+                  aria-label="Next administrators"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-900 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronRight size={23} />
+                </button>
               </div>
+            )}
+            {admins.length > 0 ? (
+              <>
+                {/* Scrollable Administrator Cards - 4 Columns x 2 Rows */}
+                <div className="max-h-[520px] overflow-y-auto overflow-x-hidden pr-1">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {currentAdmins.map((admin) => (
+                      <div
+                        key={admin._id}
+                        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-lg font-bold text-amber-700">
+                            {admin.name?.charAt(0)?.toUpperCase() || "A"}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <h3 className="truncate text-sm font-bold text-slate-900">
+                              {admin.name}
+                            </h3>
+
+                            <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                              <ShieldCheck size={12} />
+                              {admin.role?.name || "SuperAdmin"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+                          <div className="flex items-center gap-3 text-sm text-slate-600">
+                            <Mail size={15} className="shrink-0 text-slate-400" />
+                            <span className="truncate">
+                              {admin.email}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-3 text-sm text-slate-500">
+                            <CalendarDays
+                              size={15}
+                              className="shrink-0 text-slate-400"
+                            />
+                            <span>
+                              Joined:{" "}
+                              {admin.createdAt
+                                ? new Date(
+                                  admin.createdAt
+                                ).toLocaleDateString("en-IN")
+                                : "N/A"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </>
             ) : (
               <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-sm">
                 <ShieldCheck
                   size={30}
                   className="mx-auto mb-3 text-slate-300"
                 />
+
                 <p className="text-sm font-medium text-slate-600">
                   No administrators found.
                 </p>
               </div>
             )}
           </section>
+
 
           {/* Registered Users */}
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -343,10 +409,11 @@ const UsersAndAdmins = () => {
                               size={14}
                               className="text-slate-400"
                             />
+
                             {user.createdAt
-                              ? new Date(user.createdAt).toLocaleDateString(
-                                  "en-IN"
-                                )
+                              ? new Date(
+                                user.createdAt
+                              ).toLocaleDateString("en-IN")
                               : "N/A"}
                           </div>
                         </td>
@@ -362,6 +429,7 @@ const UsersAndAdmins = () => {
                           size={30}
                           className="mx-auto mb-3 text-slate-300"
                         />
+
                         <p className="text-sm font-medium text-slate-600">
                           No users found.
                         </p>
@@ -372,7 +440,7 @@ const UsersAndAdmins = () => {
               </table>
             </div>
 
-            {/* Pagination */}
+            {/* Users Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-4">
               <p className="text-xs text-slate-500">
                 Showing{" "}
@@ -381,7 +449,10 @@ const UsersAndAdmins = () => {
                 </span>
                 {" - "}
                 <span className="font-semibold text-slate-800">
-                  {Math.min(startIndex + USERS_PER_PAGE, users.length)}
+                  {Math.min(
+                    startIndex + USERS_PER_PAGE,
+                    users.length
+                  )}
                 </span>
                 {" of "}
                 <span className="font-semibold text-slate-800">
@@ -409,11 +480,10 @@ const UsersAndAdmins = () => {
                       <button
                         key={page}
                         onClick={() => goToPage(page)}
-                        className={`h-9 w-9 rounded-lg text-sm font-semibold transition ${
-                          currentPage === page
-                            ? "bg-slate-900 text-white"
-                            : "text-slate-600 hover:bg-slate-100"
-                        }`}
+                        className={`h-9 w-9 rounded-lg text-sm font-semibold transition ${currentPage === page
+                          ? "bg-slate-900 text-white"
+                          : "text-slate-600 hover:bg-slate-100"
+                          }`}
                       >
                         {page}
                       </button>

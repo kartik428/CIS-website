@@ -32,6 +32,8 @@ import Roles from "./pages/Roles";
 import PaymentHistory from "./pages/PaymentHistory";
 import BookingDetails from "./pages/BookingDetails";
 import Reviews from "./pages/Reviews";
+import LeaveManagement from "./pages/LeaveManagement";
+import MyLeaves from "./pages/MyLeaves";
 
 // Super Admin only route
 const SuperAdminRoute = () => {
@@ -109,6 +111,15 @@ const App = () => {
               <Route element={<SuperAdminRoute />}>
                 <Route path="employees" element={<Employees />} />
                 <Route path="roles" element={<Roles />} />
+              </Route>
+
+              {/* Leave Management */}
+              <Route element={<PermissionRoute permission="leaves.view" />}>
+                <Route path="leaves" element={<LeaveManagement />} />
+                <Route
+                  path="leaves/my-leaves"
+                  element={<MyLeaves />}
+                />
               </Route>
 
               {/* Settings */}
