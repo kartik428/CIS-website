@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   Camera,
 } from "lucide-react";
-import { Outlet } from "react-router-dom";
+import { Outlet, Link, useLocation } from "react-router-dom";
 
 import Sidebar from "./Sidebar";
 import { useAuth } from "../context/AuthContext";
@@ -17,6 +17,7 @@ const AdminLayout = () => {
   const [collapsed, setCollapsed] = useState(false);
 
   const { admin } = useAuth();
+  const location = useLocation();
 
   const adminName = admin?.name || "Admin";
   const adminRole = admin?.isSuperAdmin
@@ -30,6 +31,8 @@ const AdminLayout = () => {
     .map((word) => word[0])
     .join("")
     .toUpperCase();
+
+  const isProfilePage = location.pathname === "/dashboard/profile";
 
   return (
     <div className="min-h-screen bg-[#f8f8f7]">
@@ -95,14 +98,23 @@ const AdminLayout = () => {
 
             <div className="hidden h-8 w-px bg-slate-200 sm:block" />
 
-            {/* Admin Profile */}
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Admin Profile Link */}
+            <Link
+              to="/dashboard/profile"
+              aria-label="Open my profile"
+              aria-current={isProfilePage ? "page" : undefined}
+              className={`flex items-center gap-2.5 rounded-xl p-1.5 transition sm:gap-3 ${
+                isProfilePage
+                  ? "bg-amber-50"
+                  : "hover:bg-slate-50"
+              }`}
+            >
 
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-xs font-bold text-amber-800">
                 {initials || <UserCircle size={21} />}
               </div>
 
-              <div className="hidden min-w-0 sm:block">
+              <div className="hidden min-w-0 text-left sm:block">
                 <p className="max-w-[150px] truncate text-sm font-semibold text-slate-800">
                   {adminName}
                 </p>
@@ -118,7 +130,8 @@ const AdminLayout = () => {
                   </p>
                 </div>
               </div>
-            </div>
+
+            </Link>
           </div>
         </header>
 

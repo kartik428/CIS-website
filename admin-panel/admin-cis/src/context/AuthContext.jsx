@@ -61,6 +61,34 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // UPDATE OWN PROFILE
+  const updateProfile = async (name) => {
+    try {
+      const response = await api.patch("/admin/profile", {
+        name,
+      });
+
+      const updatedAdmin = response.data.admin;
+
+      if (!updatedAdmin) {
+        throw new Error("Invalid profile update response");
+      }
+
+      // Update localStorage
+      localStorage.setItem(
+        "admin",
+        JSON.stringify(updatedAdmin)
+      );
+
+      // Update React context immediately
+      setAdmin(updatedAdmin);
+
+      return updatedAdmin;
+    } catch (error) {
+      throw error;
+    }
+  };
+
   // Logout
   const logout = () => {
     localStorage.removeItem("adminToken");
@@ -84,6 +112,7 @@ export const AuthProvider = ({ children }) => {
     token,
     login,
     logout,
+    updateProfile,
     isSuperAdmin,
     permissions,
     isAuthenticated,

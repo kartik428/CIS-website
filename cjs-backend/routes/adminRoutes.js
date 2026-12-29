@@ -5,6 +5,7 @@ import {
   loginAdmin,
   changeAdminPassword,
   changeAdminEmail,
+  updateMyProfile,
 } from "../controllers/adminController.js";
 
 import protect from "../middleware/authMiddleware.js";
@@ -143,6 +144,7 @@ router.get("/profile", protect, (req, res) => {
 // Users and Admins
 router.get("/users", protect, getAllUsers);
 router.get("/admins", protect, getAllAdmins);
+router.patch("/profile", protect, updateMyProfile);
 
 // Delete Customer User
 router.delete(

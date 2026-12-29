@@ -34,6 +34,7 @@ import BookingDetails from "./pages/BookingDetails";
 import Reviews from "./pages/Reviews";
 import LeaveManagement from "./pages/LeaveManagement";
 import MyLeaves from "./pages/MyLeaves";
+import MyProfile from "./pages/MyProfile";
 
 // Super Admin only route
 const SuperAdminRoute = () => {
@@ -60,6 +61,9 @@ const App = () => {
 
               {/* Dashboard */}
               <Route index element={<Dashboard />} />
+
+              {/* My Profile - Available to every authenticated admin */}
+              <Route path="profile" element={<MyProfile />} />
 
               {/* Management */}
               <Route element={<PermissionRoute permission="packages.view" />}>
