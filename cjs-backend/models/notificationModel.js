@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const notificationSchema = new mongoose.Schema(
@@ -30,6 +29,7 @@ const notificationSchema = new mongoose.Schema(
         "booking",
         "payment",
         "review",
+        "enquiry",
         "maintenance",
         "system",
       ],
@@ -56,7 +56,7 @@ const notificationSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 // Efficient customer notification queries
@@ -65,9 +65,6 @@ notificationSchema.index({ user: 1, createdAt: -1 });
 // Efficient unread notification count
 notificationSchema.index({ user: 1, isRead: 1 });
 
-const Notification = mongoose.model(
-  "Notification",
-  notificationSchema
-);
+const Notification = mongoose.model("Notification", notificationSchema);
 
 export default Notification;

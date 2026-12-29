@@ -8,12 +8,14 @@ import {
   updateEnquiryStatus
 } from "../controllers/enquiryController.js";
 
-import protect from "../middleware/authMiddleware.js";
+import protect, {
+  optionalProtectUser
+} from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Customer submits an enquiry
-router.post("/", createEnquiry);
+// Customer submits enquiry (guest or logged-in)
+router.post("/", optionalProtectUser, createEnquiry);
 
 // Admin manages enquiries
 router.get("/", protect, getAllEnquiries);

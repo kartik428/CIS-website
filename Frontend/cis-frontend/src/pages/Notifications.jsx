@@ -13,6 +13,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Inbox,
+    MessageSquare,
     LoaderCircle,
     X,
 } from "lucide-react";
@@ -25,6 +26,7 @@ const filters = [
     { label: "Bookings", value: "booking" },
     { label: "Payments", value: "payment" },
     { label: "Reviews", value: "review" },
+    { label: "Enquiries", value: "enquiry" },
 ];
 
 const getNotificationIcon = (type) => {
@@ -35,6 +37,8 @@ const getNotificationIcon = (type) => {
             return CreditCard;
         case "review":
             return Star;
+        case "enquiry":
+            return MessageSquare;
         default:
             return Settings;
     }
@@ -331,7 +335,7 @@ function Notifications() {
                         </h1>
 
                         <p className="mt-2 text-sm text-[#898678]">
-                            Stay updated with your bookings, payments and reviews.
+                            Stay updated with your bookings, payments, reviews and enquiries.
                         </p>
                     </div>
 

@@ -31,6 +31,11 @@ import LocationMap from "./LocationMap";
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 
+
+import { motion } from "framer-motion";
+import Chatbot from "@/ComponentsMain/Chatbot";
+
+
 const API_URL = import.meta.env.VITE_API_URL;
 
 const products = [
@@ -492,8 +497,8 @@ function Packages() {
                                     <div
                                         key={pkg._id}
                                         className={`relative flex min-h-[540px] w-[88%] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem] border p-7 shadow-sm transition duration-300 hover:-translate-y-1 sm:w-[65%] lg:w-auto ${cardWidth} ${isPopular
-                                                ? "border-amber-500/50 bg-[#191c16] text-white shadow-xl shadow-amber-950/10"
-                                                : "border-[#e4ded2] bg-white text-[#171916]"
+                                            ? "border-amber-500/50 bg-[#191c16] text-white shadow-xl shadow-amber-950/10"
+                                            : "border-[#e4ded2] bg-white text-[#171916]"
                                             }`}
                                     >
                                         {isPopular && (
@@ -545,8 +550,8 @@ function Packages() {
                                         <Link
                                             to={`/packages/${pkg._id}`}
                                             className={`mt-8 flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-bold transition ${isPopular
-                                                    ? "bg-gradient-to-r from-amber-400 to-orange-400 text-[#171916] hover:brightness-110"
-                                                    : "bg-[#191c16] text-white hover:bg-amber-500 hover:text-[#171916]"
+                                                ? "bg-gradient-to-r from-amber-400 to-orange-400 text-[#171916] hover:brightness-110"
+                                                : "bg-[#191c16] text-white hover:bg-amber-500 hover:text-[#171916]"
                                                 }`}
                                         >
                                             View Package Details <ArrowRight size={16} />
@@ -627,10 +632,20 @@ function WhyChooseUs() {
 
 // TESTIMONIALS
 
+
 function Testimonials() {
     const [testimonials, setTestimonials] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
+    const [currentPage, setCurrentPage] = useState(0);
+
+    // Change this number to control cards per row
+    const CARDS_PER_ROW = 3;
+
+    // Change this number to control rows
+    const ROWS = 2;
+
+    const REVIEWS_PER_PAGE = CARDS_PER_ROW * ROWS;
 
     useEffect(() => {
         const fetchTestimonials = async () => {
@@ -640,9 +655,8 @@ function Testimonials() {
 
                 const response = await axios.get(`${API_URL}/reviews`);
 
-                const reviews = response.data.reviews || [];
-
-                setTestimonials(reviews);
+                setTestimonials(response.data.reviews || []);
+                setCurrentPage(0);
             } catch (err) {
                 console.error("Error fetching testimonials:", err);
                 setError(true);
@@ -654,17 +668,80 @@ function Testimonials() {
         fetchTestimonials();
     }, []);
 
+    const totalPages = Math.ceil(
+        testimonials.length / REVIEWS_PER_PAGE
+    );
+
+    const currentReviews = testimonials.slice(
+        currentPage * REVIEWS_PER_PAGE,
+        (currentPage + 1) * REVIEWS_PER_PAGE
+    );
+
+    const changePage = (direction) => {
+        setCurrentPage((prev) =>
+            Math.max(0, Math.min(totalPages - 1, prev + direction))
+        );
+    };
+
+    const cardVariants = {
+        hidden: {
+            opacity: 0,
+            y: 30,
+        },
+        visible: {
+            opacity: 1,
+            y: 0,
+        },
+    };
+
     return (
         <section className="relative overflow-hidden border-b border-[#e5dfd1] bg-[#eeece4] px-5 py-20 lg:px-8">
+
             <div className="absolute -right-24 top-0 h-72 w-72 rounded-full bg-amber-200/30 blur-[100px]" />
 
             <div className="relative mx-auto max-w-7xl">
-                <SectionHeading
-                    eyebrow="Customer Feedback"
-                    title="What Our Customers Say"
-                    description="Customer experiences help others make informed decisions about their security setup."
-                />
 
+                {/* Heading + Navigation */}
+                <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+
+                    <div className="flex-1">
+                        <SectionHeading
+                            eyebrow="Customer Feedback"
+                            title="What Our Customers Say"
+                            description="Customer experiences help others make informed decisions about their security setup."
+                        />
+                    </div>
+
+                    {totalPages > 1 && !loading && !error && (
+                        <div className="flex shrink-0 items-center gap-3">
+
+                            <motion.button
+                                whileHover={{ y: -3, scale: 1.05 }}
+                                whileTap={{ scale: 0.92 }}
+                                onClick={() => changePage(-1)}
+                                disabled={currentPage === 0}
+                                aria-label="Previous reviews"
+                                className="flex h-[54px] w-[54px] items-center justify-center rounded-full border border-[#e5dfd1] bg-white text-[#191c16] shadow-sm transition-shadow hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <ChevronLeft size={21} strokeWidth={2} />
+                            </motion.button>
+
+                            <motion.button
+                                whileHover={{ y: -3, scale: 1.05 }}
+                                whileTap={{ scale: 0.92 }}
+                                onClick={() => changePage(1)}
+                                disabled={currentPage === totalPages - 1}
+                                aria-label="Next reviews"
+                                className="flex h-[54px] w-[54px] items-center justify-center rounded-full border border-[#e5dfd1] bg-white text-[#191c16] shadow-sm transition-shadow hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <ChevronRight size={21} strokeWidth={2} />
+                            </motion.button>
+
+                        </div>
+                    )}
+                </div>
+
+                {/* Loading */}
                 {loading ? (
                     <div className="mt-12 py-16 text-center">
                         <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
@@ -681,72 +758,102 @@ function Testimonials() {
                 ) : testimonials.length === 0 ? (
                     <div className="mt-12 rounded-2xl border border-[#dfd9cc] bg-white px-6 py-14 text-center">
                         <Star className="mx-auto text-amber-500" size={30} />
+
                         <h3 className="mt-4 text-lg font-bold text-[#171916]">
                             No Reviews Yet
                         </h3>
+
                         <p className="mt-2 text-sm text-[#77776d]">
                             Customer reviews will appear here once they are approved.
                         </p>
                     </div>
                 ) : (
-                    <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        {testimonials.map((item) => {
-                            const customerName =
-                                item.customer?.name || "Verified Customer";
+                    <>
+                        {/* Animated 3 x 2 Grid */}
+                        <motion.div
+                            key={currentPage}
+                            initial="hidden"
+                            animate="visible"
+                            variants={{
+                                visible: {
+                                    transition: {
+                                        staggerChildren: 0.1,
+                                    },
+                                },
+                            }}
+                            className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                        >
+                            {currentReviews.map((item) => {
+                                const customerName =
+                                    item.customer?.name || "Verified Customer";
 
-                            const location =
-                                item.booking?.city || item.location || "";
+                                const location =
+                                    item.booking?.city || item.location || "";
 
-                            return (
-                                <article
-                                    key={item._id}
-                                    className="flex flex-col justify-between rounded-[1.7rem] border border-[#dfd9cc] bg-white p-7 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-950/5"
-                                >
-                                    <div>
-                                        <div className="flex gap-1 text-amber-500">
-                                            {[1, 2, 3, 4, 5].map((star) => (
-                                                <Star
-                                                    key={star}
-                                                    size={15}
-                                                    fill={
-                                                        star <= item.rating
-                                                            ? "currentColor"
-                                                            : "none"
-                                                    }
-                                                />
-                                            ))}
-                                        </div>
-
-                                        <h3 className="mt-5 text-base font-bold text-[#171916]">
-                                            {item.title}
-                                        </h3>
-
-                                        <p className="mt-2 text-sm leading-7 text-[#565950]">
-                                            &ldquo;{item.comment}&rdquo;
-                                        </p>
-                                    </div>
-
-                                    <div className="mt-7 flex items-center gap-3 border-t border-[#eee9df] pt-5">
-                                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#191c16] text-sm font-bold text-amber-400">
-                                            {customerName.charAt(0).toUpperCase()}
-                                        </div>
-
+                                return (
+                                    <motion.article
+                                        key={item._id}
+                                        variants={cardVariants}
+                                        transition={{
+                                            duration: 0.5,
+                                            ease: "easeOut",
+                                        }}
+                                        whileHover={{ y: -7 }}
+                                        className="flex flex-col justify-between rounded-[1.7rem] border border-[#dfd9cc] bg-white p-7 shadow-sm transition-shadow duration-300 hover:shadow-xl hover:shadow-amber-950/5"
+                                    >
                                         <div>
-                                            <h3 className="text-sm font-bold text-[#171916]">
-                                                {customerName}
+                                            <div className="flex gap-1 text-amber-500">
+                                                {[1, 2, 3, 4, 5].map((star) => (
+                                                    <Star
+                                                        key={star}
+                                                        size={15}
+                                                        fill={
+                                                            star <= item.rating
+                                                                ? "currentColor"
+                                                                : "none"
+                                                        }
+                                                    />
+                                                ))}
+                                            </div>
+
+                                            <h3 className="mt-5 text-base font-bold text-[#171916]">
+                                                {item.title}
                                             </h3>
 
-                                            {location && (
-                                                <p className="mt-0.5 text-xs text-[#999487]">
-                                                    {location}
-                                                </p>
-                                            )}
+                                            <p className="mt-2 text-sm leading-7 text-[#565950]">
+                                                &ldquo;{item.comment}&rdquo;
+                                            </p>
                                         </div>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
+
+                                        <div className="mt-7 flex items-center gap-3 border-t border-[#eee9df] pt-5">
+                                            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#191c16] text-sm font-bold text-amber-400">
+                                                {customerName.charAt(0).toUpperCase()}
+                                            </div>
+
+                                            <div>
+                                                <h3 className="text-sm font-bold text-[#171916]">
+                                                    {customerName}
+                                                </h3>
+
+                                                {location && (
+                                                    <p className="mt-0.5 text-xs text-[#999487]">
+                                                        {location}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </motion.article>
+                                );
+                            })}
+                        </motion.div>
+
+                        {/* Page Indicator */}
+                        {totalPages > 1 && (
+                            <p className="mt-7 text-center text-xs text-[#999487]">
+                                Page {currentPage + 1} of {totalPages}
+                            </p>
+                        )}
+                    </>
                 )}
             </div>
         </section>
@@ -769,59 +876,76 @@ function Contact() {
         setForm({ ...form, [e.target.name]: e.target.value });
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+ 
+const handleSubmit = async (e) => {
+    e.preventDefault();
 
-        const whatsappTab = window.open("about:blank", "_blank");
+    const whatsappTab = window.open("about:blank", "_blank");
 
-        try {
-            setLoading(true);
+    try {
+        setLoading(true);
 
-            await axios.post(`${API_URL}/enquiries`, {
+        // Get logged-in customer token
+        const token = localStorage.getItem("userToken");
+
+        // Submit enquiry with optional authentication
+        await axios.post(
+            `${API_URL}/enquiries`,
+            {
                 name: form.name,
                 phone: form.phone,
                 service: form.service,
                 requirement: form.message,
-            });
+            },
+            {
+                headers: {
+                    ...(token && {
+                        Authorization: `Bearer ${token}`,
+                    }),
+                },
+            }
+        );
 
-            const whatsappMessage = `Hello, I want a CCTV enquiry.
+        const whatsappMessage = `Hello, I want a CCTV enquiry.
 
 Name: ${form.name}
 Phone: ${form.phone}
 Required Service: ${form.service}
 Message: ${form.message || "Not provided"}`;
 
-            const whatsappNumber = "919893166964";
+        const whatsappNumber = "919893166964";
 
-            const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                whatsappMessage
-            )}`;
+        const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+            whatsappMessage
+        )}`;
 
-            if (whatsappTab) {
-                whatsappTab.location.href = whatsappURL;
-            } else {
-                alert("Enquiry saved successfully. Please allow pop-ups to open WhatsApp.");
-            }
-
-            setForm({
-                name: "",
-                phone: "",
-                service: "",
-                message: "",
-            });
-        } catch (error) {
-            if (whatsappTab) whatsappTab.close();
-
-            console.error("Enquiry submission failed:", error);
-
-            alert(
-                error.response?.data?.message ||
-                "Unable to submit enquiry. Please try again."
-            );
-        } finally {
-            setLoading(false);
+        if (whatsappTab) {
+            whatsappTab.location.href = whatsappURL;
+        } else {
+            alert("Enquiry saved successfully. Please allow pop-ups to open WhatsApp.");
         }
-    };
+
+        setForm({
+            name: "",
+            phone: "",
+            service: "",
+            message: "",
+        });
+
+    } catch (error) {
+        if (whatsappTab) whatsappTab.close();
+
+        console.error("Enquiry submission failed:", error);
+
+        alert(
+            error.response?.data?.message ||
+            "Unable to submit enquiry. Please try again."
+        );
+    } finally {
+        setLoading(false);
+    }
+};
+
 
     return (
         <section id="contact" className="relative isolate overflow-hidden bg-[#f8f7f2] px-5 py-20 lg:px-8">
@@ -1067,6 +1191,9 @@ export default function App() {
                 <LocationMap />
             </main>
             <Footer />
+
+                {/* AI Chatbot */}
+            <Chatbot />
 
             <a
                 href="https://wa.me/919893166964"

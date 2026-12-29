@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const enquirySchema = new mongoose.Schema(
@@ -6,7 +7,15 @@ const enquirySchema = new mongoose.Schema(
       type: String,
       unique: true,
     },
-    
+
+    // Optional: guest enquiries won't have a user reference.
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+
     name: {
       type: String,
       required: true,
@@ -37,7 +46,7 @@ const enquirySchema = new mongoose.Schema(
       default: "new",
     },
   },
-  { timestamps: true },
+  { timestamps: true }
 );
 
 const Enquiry = mongoose.model("Enquiry", enquirySchema);

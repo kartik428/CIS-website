@@ -15,7 +15,7 @@ import PackageDetails from "./pages/PackageDetails.jsx";
 import MyBookings from "./pages/MyBookings.jsx";
 import LoginSignup from "./pages/LoginSignup";
 import Notifications from "./pages/Notifications.jsx";
-import MyReviews from "./pages/MyReviews.jsx";
+// import MyReviews from "./pages/MyReviews.jsx";
 
 function App() {
   return (

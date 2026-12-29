@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 import Notification from "../models/notificationModel.js";
 
@@ -20,6 +19,7 @@ export const getMyNotifications = async (req, res) => {
         "booking",
         "payment",
         "review",
+        "enquiry",
         "maintenance",
         "system",
       ];
@@ -117,7 +117,7 @@ export const markNotificationAsRead = async (req, res) => {
       {
         $set: { isRead: true },
       },
-      { new: true }
+      { new: true },
     );
 
     if (!notification) {
@@ -152,7 +152,7 @@ export const markAllNotificationsAsRead = async (req, res) => {
       },
       {
         $set: { isRead: true },
-      }
+      },
     );
 
     return res.status(200).json({
