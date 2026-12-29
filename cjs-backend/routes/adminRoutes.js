@@ -12,6 +12,7 @@ import protect from "../middleware/authMiddleware.js";
 import {
   getAllAdmins,
   getAllUsers,
+  deleteUser,
 } from "../controllers/adminUsersController.js";
 
 import { adminLoginLimiter } from "../middleware/rateLimiter.js";
@@ -142,5 +143,13 @@ router.get("/profile", protect, (req, res) => {
 // Users and Admins
 router.get("/users", protect, getAllUsers);
 router.get("/admins", protect, getAllAdmins);
+
+// Delete Customer User
+router.delete(
+  "/users/:id",
+  protect,
+  permissionMiddleware("users.delete"),
+  deleteUser
+);
 
 export default router;
