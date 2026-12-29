@@ -12,9 +12,11 @@ import {
   BadgeCheck,
   Pencil,
   CircleUserRound,
+  X,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
+import { Link } from "react-router-dom";
 
 const MyProfile = () => {
   const { admin, updateProfile } = useAuth();
@@ -22,13 +24,17 @@ const MyProfile = () => {
   const isSuperAdmin = admin?.isSuperAdmin === true;
 
   const [name, setName] = useState(admin?.name || "");
+  const [email, setEmail] = useState(admin?.email || "");
+
   const [loading, setLoading] = useState(false);
+
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     setName(admin?.name || "");
-  }, [admin?.name]);
+    setEmail(admin?.email || "");
+  }, [admin?.name, admin?.email]);
 
   const adminRole = isSuperAdmin
     ? "Super Administrator"
@@ -58,6 +64,7 @@ const MyProfile = () => {
       })
     : "Not available";
 
+  // UPDATE NAME
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -100,6 +107,7 @@ const MyProfile = () => {
     }
   };
 
+
   return (
     <div className="min-h-screen space-y-6 bg-[#f8f8f7]">
 
@@ -122,13 +130,10 @@ const MyProfile = () => {
 
       {/* Profile Banner */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-
         <div className="h-28 bg-gradient-to-r from-amber-100 via-orange-50 to-yellow-50" />
 
         <div className="px-5 pb-6 md:px-8">
-
           <div className="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-
             <div className="flex items-end gap-4">
               <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-amber-100 text-2xl font-bold text-amber-800 shadow-sm">
                 {initials}
@@ -160,7 +165,6 @@ const MyProfile = () => {
                 Super Admin Account
               </span>
             )}
-
           </div>
         </div>
       </div>
@@ -173,13 +177,11 @@ const MyProfile = () => {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
-          {/* Role */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-50 text-purple-700">
                 <ShieldCheck size={21} />
               </div>
-
               <div>
                 <p className="text-xs text-slate-500">Account Role</p>
                 <p className="mt-1 font-semibold text-slate-900">
@@ -189,13 +191,11 @@ const MyProfile = () => {
             </div>
           </div>
 
-          {/* Account Status */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-700">
                 <BadgeCheck size={21} />
               </div>
-
               <div>
                 <p className="text-xs text-slate-500">Account Status</p>
                 <p className="mt-1 font-semibold text-slate-900">
@@ -205,13 +205,11 @@ const MyProfile = () => {
             </div>
           </div>
 
-          {/* Created Date */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
                 <CalendarDays size={21} />
               </div>
-
               <div>
                 <p className="text-xs text-slate-500">Account Created</p>
                 <p className="mt-1 font-semibold text-slate-900">
@@ -236,7 +234,6 @@ const MyProfile = () => {
             <h3 className="font-bold text-slate-900">
               Personal Information
             </h3>
-
             <p className="mt-1 text-xs text-slate-500">
               Your registered administrator account details.
             </p>
@@ -253,7 +250,6 @@ const MyProfile = () => {
 
             {isSuperAdmin ? (
               <form onSubmit={handleSubmit} className="space-y-4">
-
                 <div className="relative">
                   <input
                     type="text"
@@ -268,7 +264,6 @@ const MyProfile = () => {
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-11 text-sm text-slate-800 outline-none transition focus:border-amber-400 focus:ring-4 focus:ring-amber-100"
                     required
                   />
-
                   <Pencil
                     size={16}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
@@ -312,7 +307,6 @@ const MyProfile = () => {
                     )}
                   </button>
                 </div>
-
               </form>
             ) : (
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700">
@@ -329,9 +323,8 @@ const MyProfile = () => {
 
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
               <Mail size={17} className="shrink-0 text-slate-400" />
-
               <span className="min-w-0 truncate text-sm text-slate-600">
-                {admin?.email || "Not available"}
+                {email || "Not available"}
               </span>
             </div>
           </div>
@@ -344,7 +337,6 @@ const MyProfile = () => {
 
             <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
               <ShieldCheck size={17} className="shrink-0 text-slate-400" />
-
               <span className="text-sm text-slate-600">
                 {adminRole}
               </span>
@@ -353,6 +345,36 @@ const MyProfile = () => {
 
         </div>
       </section>
+
+  {/* Super Admin Settings Button */}
+{isSuperAdmin && (
+  <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+          <ShieldCheck size={21} />
+        </div>
+
+        <div>
+          <h3 className="font-bold text-slate-900">
+            Account Settings
+          </h3>
+          <p className="mt-1 text-xs text-slate-500">
+            Manage your email address and password.
+          </p>
+        </div>
+      </div>
+
+      <Link
+        to="/dashboard/settings"
+        className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+      >
+        <Pencil size={16} />
+        Manage Settings
+      </Link>
+    </div>
+  </section>
+)}
 
       {/* Account Information */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
@@ -366,7 +388,6 @@ const MyProfile = () => {
             <h3 className="font-bold text-slate-900">
               Account Information
             </h3>
-
             <p className="mt-1 text-xs text-slate-500">
               Basic information about your SecureCam administrator account.
             </p>
