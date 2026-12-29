@@ -17,6 +17,6 @@ router.get("/", getApprovedReviews);
 // Protected customer routes
 router.post("/", protectUser, createReview);
 
-// router.get("/my-reviews", protectUser, getMyReviews);
+router.get("/my-reviews", protectUser, getMyReviews);
 
 export default router;
