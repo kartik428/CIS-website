@@ -1,6 +1,6 @@
 import rateLimit from "express-rate-limit";
 
-// User API: 10 requests/minute
+// User API: 100 requests/minute
 export const userApiLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 100,
@@ -8,7 +8,7 @@ export const userApiLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Admin API: 10 requests/minute
+// Admin API: 100 requests/minute
 export const adminApiLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 100,
@@ -35,7 +35,7 @@ export const userLoginLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
-    message: "Too many login attempts. Please try again after 15 minutes.",
+    message: "Too many login attempts. Please try again after 1 minutes.",
   },
 });
 
@@ -46,6 +46,6 @@ export const adminLoginLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
-    message: "Too many login attempts. Please try again after 15 minutes.",
+    message: "Too many login attempts. Please try again after 1 minutes.",
   },
 });

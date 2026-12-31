@@ -95,6 +95,12 @@ const loginUser = async (req, res) => {
       });
     }
 
+    // if (!user.password) {
+    //   return res.status(401).json({
+    //     message: "Please login using Google for this account.",
+    //   });
+    // }
+    
     // 3. Compare password
     const isPasswordCorrect = await bcrypt.compare(password, user.password);
 

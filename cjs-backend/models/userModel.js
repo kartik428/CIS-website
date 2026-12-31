@@ -18,8 +18,11 @@ const userSchema = new mongoose.Schema(
 
     password: {
       type: String,
-      required: true,
+      required: function () {
+        return this.authProvider === "local" || this.authProvider === "both";
+      },
       minlength: 8,
+      default: undefined,
     },
 
     phone: {
